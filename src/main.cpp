@@ -101,7 +101,6 @@ void setup() {
         es8389.setVolume(100);
     }
 
-
     set_tft_items(); // TFT, Resolotion
     set_tp_items();  // TP, Resolotion
     if (!init_SD_card()) return;
@@ -246,7 +245,7 @@ void loop() {
     bt_emitter.loop();
     getTFT().loop();
     BH1750.loop();
-// clang-format off
+    // clang-format off
     if (s_start_counter) s_start_counter++;
     if (s_start_counter == 10)                       { MDNS.begin("MiniWebRadio"); }
     if (s_start_counter == 20)                       { MDNS.addService("esp32", "tcp", 80); }
@@ -260,7 +259,7 @@ void loop() {
     if (s_start_counter == 130)                      { setStation(s_cur_station); }
     if (s_start_counter == 140)                      { changeState(RADIO, 0); } // s_lastState
     if (s_start_counter == 255)                      { s_start_counter = 0; }
-// clang-format on
+    // clang-format on
 
     // Cap lines drained per loop() call: sending every buffered line in one go blocks this core (shared with UI/touch/WiFi events)
     // for the whole burst, e.g. during reconnects or verbose logging, causing UI/web sluggishness. Spreading it over several
@@ -293,6 +292,29 @@ void loop() {
     if (s_f_playlistEnabled) {
         if (!audio.isRunning() && !s_f_pauseResume) { processPlaylist(); }
     }
+
+    if (s_f_mute_has_changed && AMP_ENABLED != -1) {
+        if (s_f_mute) {
+            if (audio.getMute()) { // wait for audio volume is 0
+                if (AMP_EN_INVERSION == 0) {
+                    digitalWrite(AMP_ENABLED, LOW);
+                } else {
+                    digitalWrite(AMP_ENABLED, HIGH);
+                }
+                printfln(s_tag.action, "mute, On Board Amplifier is off");
+                s_f_mute_has_changed = false;
+            }
+        } else {
+            if (AMP_EN_INVERSION == 0) {
+                digitalWrite(AMP_ENABLED, HIGH);
+            } else {
+                digitalWrite(AMP_ENABLED, LOW);
+            }
+            printfln(s_tag.action, "unmute, On Board Amplifier is on");
+            s_f_mute_has_changed = false;
+        }
+    }
+
     //-----------------------------------------------------0.1 SEC------------------------------------------------------------------------------------
     if (s_f_100ms) { // calls every 0.1 second
         s_f_100ms = false;
@@ -301,11 +323,8 @@ void loop() {
         if (!s_f_rtc) { s_f_rtc = rtc.hasValidTime(); }
         // ------------------------------------------- volume / mute --------------------------------------------------------------------------------
         if (!s_f_mute) {
-            if (audio.getVolume() != s_volume.cur_volume) { audio.setVolume(s_volume.cur_volume);}
-        } else {
-            if (audio.getVolume() != 0) { audio.setVolume(0); }
+            if (audio.getVolume() != s_volume.cur_volume) { audio.setVolume(s_volume.cur_volume); }
         }
-
         // ------------------------------------------- message box ----------------------------------------------------------------------------------
         if (s_f_msg_box) {                // messagebox is visible?
             if (s_timestamp < millis()) { // time to hide
@@ -1982,6 +2001,7 @@ boolean copySDtoFFat(const char* path) {
 
 void muteChanged(bool m) {
     s_f_muteIsPressed = false;
+    s_f_mute_has_changed = true;
     btn_CL_mute.setValue(m);
     btn_DL_mute.setValue(m);
     btn_EQ_mute.setValue(m);
@@ -1990,27 +2010,12 @@ void muteChanged(bool m) {
     btn_WR_mute.setValue(m);
     if (m) {
         s_f_mute = true;
-        if (AMP_ENABLED != -1) {
-            if (AMP_EN_INVERSION == 0) {
-                digitalWrite(AMP_ENABLED, LOW);
-            } else {
-                digitalWrite(AMP_ENABLED, HIGH);
-            }
-            printfln(s_tag.action, "mute, On Board Amplifier is off");
-        }
         webSrv.send("mute=", "1");
     } else {
         s_f_mute = false;
-        if (AMP_ENABLED != -1) {
-            if (AMP_EN_INVERSION == 0) {
-                digitalWrite(AMP_ENABLED, HIGH);
-            } else {
-                digitalWrite(AMP_ENABLED, LOW);
-            }
-            printfln(s_tag.action, "unmute, On Board Amplifier is on");
-        }
         webSrv.send("mute=", "0");
     }
+    audio.setMute(s_f_mute);
     dispHeader.speakerOnOff(!s_f_mute);
     dispHeader.updateVolume(s_volume.cur_volume);
     updateSettings();
@@ -2521,8 +2526,8 @@ void my_audio_info(Audio::msg_t m) {
             }
             if (msg.starts_with("SampleRate (Hz)")) {
                 uint32_t sampleRate = static_cast<uint32_t>(m.arg1);
-                if(s_i2c_items.pcm5122_found) pcm5122.setSampleRate(sampleRate);
-                if(s_i2c_items.es8389_found) es8389.setSampleRate(sampleRate);
+                if (s_i2c_items.pcm5122_found) pcm5122.setSampleRate(sampleRate);
+                if (s_i2c_items.es8389_found) es8389.setSampleRate(sampleRate);
                 // es8311.setSampleRate(m.arg1);
             }
             if (msg.starts_with("HTTP/") && msg[9] > '3') {
