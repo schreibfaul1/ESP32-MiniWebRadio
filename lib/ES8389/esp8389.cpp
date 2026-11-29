@@ -122,7 +122,7 @@ bool ES8389::setSampleRate(uint32_t sample_rate) {
     }
 
     if (!cfg) {
-        log_e("ES8389: Unsupported sample rate: %lu", sample_rate);
+        // log_e("ES8389: Unsupported sample rate: %lu", sample_rate);
         return false;
     }
 
@@ -135,30 +135,20 @@ bool ES8389::setSampleRate(uint32_t sample_rate) {
     if (!writeReg(0x09, cfg->reg09)) return false;
     if (!writeReg(0x0A, cfg->reg0A)) return false;
 
-    return true;
-
     if (!updateReg(0x0F, 0xC0, 0x00)) return false;
-    dumpState("nach 0F");
     if (!writeReg(0x11, 0x00)) return false;
-    dumpState("nach 11");
 
     // DAC clock configuration
     if (!writeReg(0x41, 0x7F)) return false;
-    dumpState("nach 41");
     if (!writeReg(0x42, 0x7F)) return false;
-    dumpState("nach 42");
     if (!updateReg(0x43, 0x81, cfg->reg43)) return false;
-    dumpState("nach 43");
 
     // Additional clock configuration
     if (!updateReg(0xF0, 0x73, 0x12)) return false;
-    dumpState("nach F0");
     if (!writeReg(0x16, 0x35)) return false;
-    dumpState("nach 16");
     if (!writeReg(0x18, 0x91)) return false;
-    dumpState("nach 18");
     if (!writeReg(0x19, 0x28)) return false;
-    dumpState("nach 19");
+
     m_sampleRate = sample_rate;
 
     log_i("ES8389: Sample rate set to %lu Hz", sample_rate);

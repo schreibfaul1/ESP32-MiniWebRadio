@@ -91,18 +91,15 @@ void setup() {
         (void)res;
     }
 
-   // if (s_i2c_items.es8389_found) {
-   //     es8389.begin(&i2cBusOne, s_i2c_items.es8389_addr);
-   //  //   es8389.setBitsPerSample(32);
-   //   //  es8389.setVolume(100);
-   // }
-
     if (s_i2c_items.pcm5122_found) {
         pcm5122.begin(&i2cBusOne, s_i2c_items.pcm5122_addr);
         pcm5122.setVolume(100);
     }
 
-
+    if (s_i2c_items.es8389_found) {
+        es8389.begin(&i2cBusOne, s_i2c_items.es8389_addr);
+        es8389.setVolume(100);
+    }
 
 
     set_tft_items(); // TFT, Resolotion
@@ -157,12 +154,6 @@ void setup() {
     audio.setVolume(0);
     audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT, I2S_MCLK);
     audio.setI2SCommFMT_LSB(I2S_COMM_FMT);
-
-
-    if (s_i2c_items.es8389_found) {
-        es8389.begin(&i2cBusOne, s_i2c_items.es8389_addr);
-        es8389.setVolume(100);
-    }
 
     printfln(s_tag.setup, "time zone: " ANSI_ESC_YELLOW "{}, {}", s_TZName, s_TZString);
     printfln(s_tag.setup, "number of saved stations: " ANSI_ESC_CYAN "{}", staMgnt.getSumStations());

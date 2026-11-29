@@ -804,7 +804,4 @@ void user_input(ps_ptr<char> input) {
     if (input == "kern") ui_kernig();                                              // distance between two letters that can be moved closer together
     if (input == "btoo") ui_btoo();                                                // bt classic source on/off
     if (input == "aam") ui_aam();                                                  // anti automute for some dacs after 1024 LRCK with zero I2S
-
-    if(input == "rd") es8389.registerdump();
-    if(input == "sdac"){ es8389.begin(&i2cBusOne, s_i2c_items.es8389_addr); }
 }
