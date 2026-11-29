@@ -29,51 +29,52 @@ bool ES8389::begin(TwoWire* twi, uint8_t address) {
     }
 
     // DVDD-Register freigeben
-    // if (!writeReg(ES8389_ISO_CTL, 0x00)) {
-    //     log_e("ES8389: Register unlock failed!");
-    //     m_twi = nullptr;
-    //     return false;
-    //}
+    if (!writeReg(ES8389_ISO_CTL, 0x00)) {
+        log_e("ES8389: Register unlock failed!");
+        m_twi = nullptr;
+        return false;
+    }
 
     if (!reset()) {
         log_e("ES8389: Reset failed!");
         m_twi = nullptr;
         return false;
     }
-    log_w("nach reset");
-    registerdump();
 
+    writeReg(ES8389_ISO_CTL, 0x38);
+
+    registerdump();
+    dumpState("vor initDAC");
     // DAC initialisieren
     if (!initDAC()) {
         log_e("ES8389: DAC initialization failed!");
         m_twi = nullptr;
         return false;
     }
-
-    log_w("nach initDAC");
+    dumpState("nach initDAC");
     registerdump();
 
-if (!startDAC()) {
-    log_e("ES8389: DAC start failed");
-    return false;
-}
-
+    if (!startDAC()) {
+        log_e("ES8389: DAC start failed");
+        return false;
+    }
     log_w("nach startDAC");
     registerdump();
 
-
     m_sampleRate = 0;
-    m_volume     = 0;
-    m_dacReady   = true;
+    m_volume = 0;
+    m_dacReady = true;
 
     setVolume(100);
     updateReg(0x40, 0x03, 0x00);
 
+    writeReg(0x00, 0x00);
+    writeReg(0x03, 0xC3); // writeReg(0x03, 0xC1);
+    // writeReg(0x00, 0x01);
+
     log_i("ES8389: Initialization successful");
 
-    log_w("nach begin");
-    registerdump();
-
+    dumpState("nach begin");
 
     return true;
 }
@@ -87,7 +88,7 @@ bool ES8389::startDAC() {
     if (!writeReg(0x61, 0xF9)) return false;
     if (!writeReg(0x64, 0x8F)) return false;
 
-    if (!writeReg(0x10, 0xE4)) return false;
+    if (!writeReg(0x10, 0xE0)) return false;
     if (!writeReg(0x00, 0x01)) return false;
     if (!writeReg(0x03, 0xC3)) return false;
 
@@ -97,29 +98,27 @@ bool ES8389::startDAC() {
     return true;
 }
 
-
-
 bool ES8389::setSampleRate(uint32_t sample_rate) {
 
     if (!m_twi || !m_dacReady) return false;
 
     struct ClockConfig {
         uint32_t sampleRate;
-        uint8_t reg04;
-        uint8_t reg05;
-        uint8_t reg06;
-        uint8_t reg07;
-        uint8_t reg08;
-        uint8_t reg09;
-        uint8_t reg0A;
-        uint8_t reg43;
+        uint8_t  reg04;
+        uint8_t  reg05;
+        uint8_t  reg06;
+        uint8_t  reg07;
+        uint8_t  reg08;
+        uint8_t  reg09;
+        uint8_t  reg0A;
+        uint8_t  reg43;
     };
 
     static const ClockConfig configs[] = {
         // SampleRate, 04,   05,   06,   07,   08,   09,   0A,   43
-        { 44100,       0x00, 0x51, 0x00, 0xC0, 0x10, 0xC1, 0x80, 0x00 },
-        { 48000,       0x00, 0x51, 0x04, 0xC0, 0x10, 0xC1, 0x80, 0x00 },
-        { 96000,       0x00, 0x41, 0x00, 0xD0, 0x10, 0xD1, 0x80, 0x80 },
+        {44100, 0x00, 0x51, 0x00, 0xC0, 0x10, 0xC1, 0x80, 0x00},
+        {48000, 0x00, 0x51, 0x04, 0xC0, 0x10, 0xC1, 0x80, 0x00},
+        {96000, 0x00, 0x41, 0x00, 0xD0, 0x10, 0xD1, 0x80, 0x80},
     };
 
     const ClockConfig* cfg = nullptr;
@@ -145,26 +144,33 @@ bool ES8389::setSampleRate(uint32_t sample_rate) {
     if (!writeReg(0x09, cfg->reg09)) return false;
     if (!writeReg(0x0A, cfg->reg0A)) return false;
 
+    return true;
+
     if (!updateReg(0x0F, 0xC0, 0x00)) return false;
+    dumpState("nach 0F");
     if (!writeReg(0x11, 0x00)) return false;
+    dumpState("nach 11");
 
     // DAC clock configuration
     if (!writeReg(0x41, 0x7F)) return false;
+    dumpState("nach 41");
     if (!writeReg(0x42, 0x7F)) return false;
+    dumpState("nach 42");
     if (!updateReg(0x43, 0x81, cfg->reg43)) return false;
+    dumpState("nach 43");
 
     // Additional clock configuration
     if (!updateReg(0xF0, 0x73, 0x12)) return false;
+    dumpState("nach F0");
     if (!writeReg(0x16, 0x35)) return false;
+    dumpState("nach 16");
     if (!writeReg(0x18, 0x91)) return false;
+    dumpState("nach 18");
     if (!writeReg(0x19, 0x28)) return false;
-
+    dumpState("nach 19");
     m_sampleRate = sample_rate;
 
     log_i("ES8389: Sample rate set to %lu Hz", sample_rate);
-
-    log_w("nach setSampleRate");
-    registerdump();
 
     return true;
 }
@@ -182,20 +188,13 @@ bool ES8389::setVolume(uint8_t volume) {
     log_i("volume: %u", m_volume);
 
     // DAC links und rechts unmute
-    if (!updateReg(0x40, 0x03, 0x00)) {
-        log_e("ES8389: DAC unmute failed");
-    }
-
+    if (!updateReg(0x40, 0x03, 0x00)) { log_e("ES8389: DAC unmute failed"); }
 
     return true;
 }
 
-
 bool ES8389::writeReg(uint8_t reg, uint8_t value) {
 
-    if (reg == 0x61) {
-    log_i("ES8389: WRITE 0x61 = 0x%02X", value);
-}
     m_twi->beginTransmission(m_address);
     m_twi->write(reg);
     m_twi->write(value);
@@ -223,10 +222,6 @@ bool ES8389::checkChipID() {
 
     if (!readReg(0xFD, &id1)) return false;
     if (!readReg(0xFE, &id0)) return false;
-
-    log_i("ES8389: CHIP_ID1 = 0x%02X", id1);
-    log_i("ES8389: CHIP_ID0 = 0x%02X", id0);
-
     return (id1 == 0x83 && id0 == 0x89);
 }
 
@@ -249,17 +244,13 @@ bool ES8389::initDAC() {
     if (!writeReg(ES8389_DACR_VOL, 0x00)) return false;
 
     // Select BCLK as internal clock source (no MCLK)
-    if (!updateReg(ES8389_MASTER_CLK, 0xC0, 0x40))
-        return false;
+    if (!updateReg(ES8389_MASTER_CLK, 0xC0, 0x40)) return false;
 
     // Slave mode
-    if (!updateReg(ES8389_MASTER_MODE, 0x01, 0x00))
-        return false;
+    if (!updateReg(ES8389_MASTER_MODE, 0x01, 0x00)) return false;
 
     // Beide analogen DAC-Ausgänge einschalten
-    if (!updateReg(0x69, 0xC0, 0x00)) {
-        log_e("ES8389: DAC analog enable failed");
-    }
+    if (!updateReg(0x69, 0xC0, 0x00)) { log_e("ES8389: DAC analog enable failed"); }
 
     return true;
 }
@@ -277,20 +268,19 @@ bool ES8389::updateReg(uint8_t reg, uint8_t mask, uint8_t value) {
 
     uint8_t data;
 
-    if (!readReg(reg, &data))
-        return false;
+    if (!readReg(reg, &data)) return false;
 
     data = (data & ~mask) | (value & mask);
 
     return writeReg(reg, data);
 }
 
-void ES8389::registerdump(){
-    for(uint i = 0x00; i <= 0xFF; i++){
+void ES8389::registerdump() {
+    for (uint i = 0x00; i <= 0xFF; i++) {
         uint8_t x = 0;
         readReg(i, &x);
-        if(i >= 0x60)
-        log_i("ES8389: reg 0x%02X: 0x%02X  ", i, x);
+        if (i == 0x10 || i == 0xF1 || i == 0xF4) log_i("ES8389: reg 0x%02X: 0x%02X  ", i, x);
         vTaskDelay(3);
     }
 }
+//-----------------------------------------------------------------------------------------------------------------------------------------
