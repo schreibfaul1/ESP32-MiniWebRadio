@@ -182,6 +182,7 @@ bool s_f_10sec = false;
 bool s_f_1min = false;
 bool s_f_1h = false;
 bool s_f_mute = false;
+bool s_f_mute_has_changed = false;
 bool s_f_muteIsPressed = false;
 bool s_f_recording = false;
 bool s_f_sleeping = false;
@@ -665,6 +666,11 @@ void ui_setMute() {
     else
         printfln(s_tag.terminal, "mute off");
 }
+void ui_setMuteSteps(uint8_t fspeed){
+    if(fspeed < 1 || fspeed > 100) MWR_LOG_WARN("steps must be between 1...100");
+    audio.settings.VOL_FADING_SPEED = fspeed;
+    printfln(s_tag.terminal, "fadingSpeed set to {}", fspeed);
+}
 void ui_output48KHz() {
     static bool f_o48 = false;
     f_o48 = !f_o48;
@@ -785,6 +791,7 @@ void user_input(ps_ptr<char> input) {
     if (input == "grn") ui_getRegistredNames();                                    // list of all self registered objects
     if (input == "fomo") ui_forceMono();                                           // force mono
     if (input == "sem") ui_setMute();                                              // set mute
+    if (input.starts_with("sms")) ui_setMuteSteps(input.substr(3).to_uint8());     // set mute steps 1..100
     if (input == "o48") ui_output48KHz();                                          // output48KHz
     if (input == "o44") ui_output44KHz();                                          // output44KHz
     if (input == "kcxp") ui_btProtocol();                                          // bluetooth kcx protocol
