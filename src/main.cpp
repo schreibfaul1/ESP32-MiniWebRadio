@@ -82,13 +82,28 @@ void setup() {
 
     if (s_i2c_items.es8311_found) {
         bool res = es8311.begin(&i2cBusOne, s_i2c_items.es8311_addr); // init the dac
-        if (res) es8311.setVolume(90);
+        es8311.setBitsPerSample(32);
+        if (res) es8311.setVolume(100);
     }
 
     if (s_i2c_items.tca9554_found) {
         bool res = tca9554.begin(&i2cBusOne, s_i2c_items.tca9554_addr); // init the port expander
         (void)res;
     }
+
+   // if (s_i2c_items.es8389_found) {
+   //     es8389.begin(&i2cBusOne, s_i2c_items.es8389_addr);
+   //  //   es8389.setBitsPerSample(32);
+   //   //  es8389.setVolume(100);
+   // }
+
+    if (s_i2c_items.pcm5122_found) {
+        pcm5122.begin(&i2cBusOne, s_i2c_items.pcm5122_addr);
+        pcm5122.setVolume(100);
+    }
+
+
+
 
     set_tft_items(); // TFT, Resolotion
     set_tp_items();  // TP, Resolotion
@@ -142,6 +157,12 @@ void setup() {
     audio.setVolume(0);
     audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT, I2S_MCLK);
     audio.setI2SCommFMT_LSB(I2S_COMM_FMT);
+
+
+    if (s_i2c_items.es8389_found) {
+        es8389.begin(&i2cBusOne, s_i2c_items.es8389_addr);
+        es8389.setVolume(100);
+    }
 
     printfln(s_tag.setup, "time zone: " ANSI_ESC_YELLOW "{}, {}", s_TZName, s_TZString);
     printfln(s_tag.setup, "number of saved stations: " ANSI_ESC_CYAN "{}", staMgnt.getSumStations());
@@ -214,19 +235,6 @@ void setup() {
     s_start_counter = 1;
 
     setTFTbrightness(s_brightness);
-
-    if (s_i2c_items.es8311_found) {
-        es.begin(&i2cBusOne, s_i2c_items.es8311_addr);
-        es.setBitsPerSample(32);
-        es.setVolume(100);
-        audio.forceMono(true);
-    }
-
-    if (s_i2c_items.pcm5122_found) {
-        pcm5122.begin(&i2cBusOne, s_i2c_items.pcm5122_addr);
-        //  pcm5122.setBitsPerSample(32);
-        pcm5122.setVolume(100);
-    }
 }
 
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -302,7 +310,7 @@ void loop() {
         if (!s_f_rtc) { s_f_rtc = rtc.hasValidTime(); }
         // ------------------------------------------- volume / mute --------------------------------------------------------------------------------
         if (!s_f_mute) {
-            if (audio.getVolume() != s_volume.cur_volume) { audio.setVolume(s_volume.cur_volume); }
+            if (audio.getVolume() != s_volume.cur_volume) { audio.setVolume(s_volume.cur_volume);}
         } else {
             if (audio.getVolume() != 0) { audio.setVolume(0); }
         }
@@ -1474,7 +1482,7 @@ bool detect_i2_c_devices(TwoWire* twi, int8_t sda, int8_t scl, i2c_items_s* i2c_
             if (addr == 0x10) {
                 i2c_items->es8389_found = true;
                 i2c_items->es8389_addr = addr;
-                printfln(s_tag.setup, "ES8389 (Stereo Audio Codecr) found at " ANSI_ESC_CYAN "0x{:X}", addr);
+                printfln(s_tag.setup, "ES8389 (Stereo Audio Codec) found at " ANSI_ESC_CYAN "0x{:X}", addr);
                 continue;
             }
             //-- ES8311 Mono DAC ----------------------------------------------------------------------------------------------------------
@@ -2522,7 +2530,8 @@ void my_audio_info(Audio::msg_t m) {
             }
             if (msg.starts_with("SampleRate (Hz)")) {
                 uint32_t sampleRate = static_cast<uint32_t>(m.arg1);
-                pcm5122.setSampleRate(sampleRate);
+                if(s_i2c_items.pcm5122_found) pcm5122.setSampleRate(sampleRate);
+                if(s_i2c_items.es8389_found) es8389.setSampleRate(sampleRate);
                 // es8311.setSampleRate(m.arg1);
             }
             if (msg.starts_with("HTTP/") && msg[9] > '3') {

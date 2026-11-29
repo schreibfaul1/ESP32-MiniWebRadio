@@ -488,23 +488,23 @@ const Timing RGB_TIMING = {.h_res = 800, .v_res = 480, .pixel_clock_hz = 1500000
         #define SD_MMC_D2           -1 //  22
         #define SD_MMC_D3           -1 //  23
 
-        #define I2S_DOUT            39 // 42
+        #define I2S_DOUT            39 //42
         #define I2S_BCLK            37
         #define I2S_LRC             38
         #define I2S_MCLK            -1 // important, don't change!
 
-        #define IR_PIN              49  // IR Receiver (if available)
-        #define BT_EMITTER_RX       -1 // must be -1, not enough pins
-        #define BT_EMITTER_TX       -1 // must be -1, not enough pins
-        #define BT_EMITTER_LINK     -1 // must be -1, not enough pins
-        #define BT_EMITTER_MODE     -1 // must be -1, not enough pins
-        #define BT_EMITTER_CONNECT  -1 // must be -1, not enough pins
+        #define IR_PIN              53 // IR Receiver (if available)
+        #define BT_EMITTER_RX       -1 // must be -1
+        #define BT_EMITTER_TX       -1 // must be -1
+        #define BT_EMITTER_LINK     -1 // must be -1
+        #define BT_EMITTER_MODE     -1 // must be -1
+        #define BT_EMITTER_CONNECT  -1 // must be -1
 
-        #define TFT_BL              47 // same as RGB_PINS.bl
-        #define AMP_ENABLED         57 // control pin for extenal amplifier (if available)
+        #define TFT_BL              47
+        #define AMP_ENABLED         57 // control pin for extenal amplifier
 
-        #define I2C_SDA              0 // I2C dala line for capacitive touchpad  (-1 if not used)
-        #define I2C_SCL              1 // I2C clock line for capacitive touchpad (-1 if not used)
+        #define I2C_SDA              0 // I2C dala line
+        #define I2C_SCL              1 // I2C clock line
 
 
     #endif
