@@ -77,6 +77,7 @@
 #include "base64.h"
 #include "driver/ledc.h"
 #include "es8311.h"
+#include "es8389.h"
 #include "PCM5122.h"
 #include "esp_log.h"
 #include "esp_psram.h"
@@ -93,8 +94,6 @@
 
 Audio       audio;
 Preferences pref;
-ES8311      es;
-PCM5122     pcm5122;
 WebSrv      webSrv;
 WiFiMulti   wifiMulti;
 RTIME       rtc;
@@ -314,6 +313,8 @@ DLNA_Client    dlna;
 KCX_BT_Emitter bt_emitter(BT_EMITTER_RX, BT_EMITTER_TX, BT_EMITTER_CONNECT, BT_EMITTER_MODE);
 hp_BH1750      BH1750; // create the sensor
 ES8311         es8311;
+ES8389         es8389;
+PCM5122        pcm5122;
 METEO          meteo;
 RTIME::rtime   s_time;
 TCA9554        tca9554;
