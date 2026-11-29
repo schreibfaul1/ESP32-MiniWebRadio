@@ -43,23 +43,17 @@ bool ES8389::begin(TwoWire* twi, uint8_t address) {
 
     writeReg(ES8389_ISO_CTL, 0x38);
 
-    registerdump();
-    dumpState("vor initDAC");
     // DAC initialisieren
     if (!initDAC()) {
         log_e("ES8389: DAC initialization failed!");
         m_twi = nullptr;
         return false;
     }
-    dumpState("nach initDAC");
-    registerdump();
 
     if (!startDAC()) {
         log_e("ES8389: DAC start failed");
         return false;
     }
-    log_w("nach startDAC");
-    registerdump();
 
     m_sampleRate = 0;
     m_volume = 0;
@@ -69,12 +63,9 @@ bool ES8389::begin(TwoWire* twi, uint8_t address) {
     updateReg(0x40, 0x03, 0x00);
 
     writeReg(0x00, 0x00);
-    writeReg(0x03, 0xC3); // writeReg(0x03, 0xC1);
-    // writeReg(0x00, 0x01);
+    writeReg(0x03, 0xC3);
 
     log_i("ES8389: Initialization successful");
-
-    dumpState("nach begin");
 
     return true;
 }

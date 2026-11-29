@@ -59,5 +59,4 @@ class ES8389 {
     bool checkChipID();
     bool reset();
     bool initDAC();
-    void dumpState(const char* label);
-};
+  };
