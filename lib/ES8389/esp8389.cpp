@@ -1,6 +1,8 @@
 /*
  *
  *  es8389.cpp
+ *  Created on: 29.11.2026
+ *  Updated on:
  *
  */
 
@@ -23,20 +25,20 @@ bool ES8389::begin(TwoWire* twi, uint8_t address) {
 
     // Chip-ID überprüfen
     if (!checkChipID()) {
-        log_e("ES8389: Chip-ID verification failed!");
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: Chip-ID verification failed!" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
         m_twi = nullptr;
         return false;
     }
 
     // DVDD-Register freigeben
     if (!writeReg(ES8389_ISO_CTL, 0x00)) {
-        log_e("ES8389: Register unlock failed!");
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: Register unlock failed!" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
         m_twi = nullptr;
         return false;
     }
 
     if (!reset()) {
-        log_e("ES8389: Reset failed!");
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: Reset failed!" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
         m_twi = nullptr;
         return false;
     }
@@ -45,13 +47,13 @@ bool ES8389::begin(TwoWire* twi, uint8_t address) {
 
     // DAC initialisieren
     if (!initDAC()) {
-        log_e("ES8389: DAC initialization failed!");
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: DAC initialization failed!" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
         m_twi = nullptr;
         return false;
     }
 
     if (!startDAC()) {
-        log_e("ES8389: DAC start failed");
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: DAC start failed" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
         return false;
     }
 
@@ -64,8 +66,9 @@ bool ES8389::begin(TwoWire* twi, uint8_t address) {
 
     writeReg(0x00, 0x00);
     writeReg(0x03, 0xC3);
+    writeReg(0x00, 0x01);
 
-    log_i("ES8389: Initialization successful");
+    printf("[%s:%i]" ANSI_ESC_GREEN " ES8389: Initialization successful" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
 
     return true;
 }
@@ -91,7 +94,7 @@ bool ES8389::startDAC() {
 
 bool ES8389::setSampleRate(uint32_t sample_rate) {
 
-    if (!m_twi || !m_dacReady) return false;
+    if (!m_dacReady) return false;
 
     struct ClockConfig {
         uint32_t sampleRate;
@@ -121,10 +124,7 @@ bool ES8389::setSampleRate(uint32_t sample_rate) {
         }
     }
 
-    if (!cfg) {
-        // log_e("ES8389: Unsupported sample rate: %lu", sample_rate);
-        return false;
-    }
+    if (!cfg) { return false; }
 
     // Clock manager
     if (!writeReg(0x04, cfg->reg04)) return false;
@@ -138,21 +138,8 @@ bool ES8389::setSampleRate(uint32_t sample_rate) {
     if (!updateReg(0x0F, 0xC0, 0x00)) return false;
     if (!writeReg(0x11, 0x00)) return false;
 
-    // DAC clock configuration
-    if (!writeReg(0x41, 0x7F)) return false;
-    if (!writeReg(0x42, 0x7F)) return false;
-    if (!updateReg(0x43, 0x81, cfg->reg43)) return false;
-
-    // Additional clock configuration
-    if (!updateReg(0xF0, 0x73, 0x12)) return false;
-    if (!writeReg(0x16, 0x35)) return false;
-    if (!writeReg(0x18, 0x91)) return false;
-    if (!writeReg(0x19, 0x28)) return false;
-
     m_sampleRate = sample_rate;
-
-    log_i("ES8389: Sample rate set to %lu Hz", sample_rate);
-
+    // printf("[%s:%i]" ANSI_ESC_GREEN " ES8389: Sample rate set to %lu Hz" ANSI_ESC_RESET "\n", __FILE__, __LINE__, sample_rate);
     return true;
 }
 
@@ -166,10 +153,12 @@ bool ES8389::setVolume(uint8_t volume) {
     if (!writeReg(0x47, regValue)) return false;
 
     m_volume = volume;
-    log_i("volume: %u", m_volume);
+    printf("[%s:%i]" ANSI_ESC_GREEN " volume %u" ANSI_ESC_RESET "\n", __FILE__, __LINE__, m_volume);
 
     // DAC links und rechts unmute
-    if (!updateReg(0x40, 0x03, 0x00)) { log_e("ES8389: DAC unmute failed"); }
+    if (!updateReg(0x40, 0x03, 0x00)) { //
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: DAC unmute failed" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
+    }
 
     return true;
 }
@@ -231,7 +220,9 @@ bool ES8389::initDAC() {
     if (!updateReg(ES8389_MASTER_MODE, 0x01, 0x00)) return false;
 
     // Beide analogen DAC-Ausgänge einschalten
-    if (!updateReg(0x69, 0xC0, 0x00)) { log_e("ES8389: DAC analog enable failed"); }
+    if (!updateReg(0x69, 0xC0, 0x00)) { //
+        printf("[%s:%i]" ANSI_ESC_RED " ES8389: DAC analog enable failed" ANSI_ESC_RESET "\n", __FILE__, __LINE__);
+    }
 
     return true;
 }
@@ -265,3 +256,16 @@ void ES8389::registerdump() {
     }
 }
 //-----------------------------------------------------------------------------------------------------------------------------------------
+void ES8389::dumpState(const char* label) {
+    uint8_t f1 = 0;
+    uint8_t f4 = 0;
+    uint8_t f43 = 0;
+    uint8_t f10 = 0;
+
+    readReg(0xF1, &f1);
+    readReg(0xF4, &f4);
+    readReg(0xF4, &f43);
+    readReg(0xF4, &f10);
+
+    log_i("%s: 0xF1=0x%02X, 0xF4=0x%02X, 0x43 = 0x%02X, 0x10 = 0x%02X", label, f1, f4, f43, f10);
+}

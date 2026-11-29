@@ -8,6 +8,22 @@
 #include <Arduino.h>
 #include <Wire.h>
 
+namespace {
+#define ANSI_ESC_RESET   "\033[0m"
+#define ANSI_ESC_BLACK   "\033[30m"
+#define ANSI_ESC_RED     "\033[31m"
+#define ANSI_ESC_GREEN   "\033[32m"
+#define ANSI_ESC_YELLOW  "\033[33m"
+#define ANSI_ESC_BLUE    "\033[34m"
+#define ANSI_ESC_MAGENTA "\033[35m"
+#define ANSI_ESC_CYAN    "\033[36m"
+#define ANSI_ESC_WHITE   "\033[37m"
+} // namespace
+
+
+
+
+
 class ES8389 {
 
 #define ES8389_RESET       0x00
@@ -59,4 +75,5 @@ class ES8389 {
     bool checkChipID();
     bool reset();
     bool initDAC();
+    void dumpState(const char* label);
   };
