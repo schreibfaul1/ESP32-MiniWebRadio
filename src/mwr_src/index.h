@@ -766,6 +766,13 @@ const char index_html[] PROGMEM = R"=====(
             align-items: start;
         }
 
+        #tab-content6 .settings-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+
         #tab-content6 .settings-card {
             min-width: 0;
             padding: 18px;
@@ -1345,7 +1352,10 @@ function connect() {
                                         break;
             case "BTname":              console.log("BTnane=" + val)
                                         document.getElementById('BTname').value = val;
-                                        break
+                                        break;
+            case "MDNS":                console.log("mDNS=" + val)
+                                        document.getElementById('MDNS').value = val;
+                                        break;
             case "timezones":           console.log(msg, val)
                                         fillTimeZoneSelect(val)
                                         break;
@@ -1574,6 +1584,7 @@ function showTab6 () {
     socket.send("get_wind_speed_unit")
     socket.send("get_bt_power")
     socket.send("get_BTname")
+    socket.send("get_MDNS")
 }
 
 function showTab7 () {
@@ -2834,6 +2845,11 @@ function set_BTname(){
     socket.send("set_BTname=" + name);
 }
 
+function set_MDNS(){
+    var name = document.getElementById("MDNS").value;
+    socket.send("set_MDNS=" + name);
+}
+
 function loadRingVolume(){
     const selectRingVolume = document.getElementById('selRingVolume');
 
@@ -3827,154 +3843,166 @@ function appendToTerminal(text) {
     <div id="tab-content6">
         <div class="settings-grid">
 
-            <!-- General settings -->
-            <section class="settings-card">
-                <h3><span class="icon">⚙</span> General settings</h3>
+            <!-- Left column -->
+            <div class="settings-column">
 
-                <div class="settings-stack">
-                    <div class="settings-action-list">
-                        <a class="settings-action" href="#" onclick="showTab8(); return false;">
-                            <img src="SD/png/Remote_Control_Blue.png"
-                                 alt="IR Settings"
-                                 title="Remote Control Settings"
-                                 onmousedown="this.src='SD/png/Remote_Control_Yellow.png'"
-                                 ontouchstart="this.src='SD/png/Remote_Control_Yellow.png'"
-                                 onmouseup="this.src='SD/png/Remote_Control_Blue.png'"
-                                 ontouchend="this.src='SD/png/Remote_Control_Blue.png'">
-                            <span>IR Settings</span>
-                        </a>
-
-                        <a class="settings-action" href="#" onclick="showTab9(); return false;">
-                            <img src="SD/png/Button_BT_Blue.png"
-                                 alt="KCX BT Emitter Settings"
-                                 title="KCX BT Emitter Settings"
-                                 onmousedown="this.src='SD/png/Button_BT_Yellow.png'"
-                                 ontouchstart="this.src='SD/png/Button_BT_Yellow.png'"
-                                 onmouseup="this.src='SD/png/Button_BT_Blue.png'"
-                                 ontouchend="this.src='SD/png/Button_BT_Blue.png'">
-                            <span>KCX BT Emitter Settings</span>
-                        </a>
+                <!-- General settings -->
+                <section class="settings-card">
+                    <h3><span class="icon">⚙</span> General settings</h3>
+                    <div class="settings-stack">
+                        <div class="settings-action-list">
+                            <a class="settings-action" href="#" onclick="showTab8(); return false;">
+                                <img src="SD/png/Remote_Control_Blue.png"
+                                     alt="IR Settings"
+                                     title="Remote Control Settings"
+                                     onmousedown="this.src='SD/png/Remote_Control_Yellow.png'"
+                                     ontouchstart="this.src='SD/png/Remote_Control_Yellow.png'"
+                                     onmouseup="this.src='SD/png/Remote_Control_Blue.png'"
+                                     ontouchend="this.src='SD/png/Remote_Control_Blue.png'">
+                                <span>IR Settings</span>
+                            </a>
+                            <a class="settings-action" href="#" onclick="showTab9(); return false;">
+                                <img src="SD/png/Button_BT_Blue.png"
+                                     alt="KCX BT Emitter Settings"
+                                     title="KCX BT Emitter Settings"
+                                     onmousedown="this.src='SD/png/Button_BT_Yellow.png'"
+                                     ontouchstart="this.src='SD/png/Button_BT_Yellow.png'"
+                                     onmouseup="this.src='SD/png/Button_BT_Blue.png'"
+                                     ontouchend="this.src='SD/png/Button_BT_Blue.png'">
+                                <span>KCX BT Emitter Settings</span>
+                            </a>
+                        </div>
+                        <hr class="settings-divider">
+                        <div class="settings-row">
+                            <label for="TimeZoneSelect"><strong>Timezone</strong></label>
+                            <select id="TimeZoneSelect" class="settings-control"
+                                    onchange="setTimeZone(this)"></select>
+                        </div>
+                        <hr class="settings-divider">
+                        <div class="settings-row">
+                            <label for="chk_timeSpeech">Time announcement on the hour</label>
+                            <input type="checkbox" id="chk_timeSpeech"
+                                   onclick="socket.send('set_timeAnnouncement=' + document.getElementById('chk_timeSpeech').checked);">
+                            <select id="timeSpeechLang" name="timeSpeechLang"
+                                    onchange="socket.send('set_timeSpeechLang=' + this.value)">
+                                <option value="fr">fr</option>
+                                <option value="en">en</option>
+                                <option value="ru">ru</option>
+                            </select>
+                        </div>
                     </div>
+                </section>
 
-                    <hr class="settings-divider">
+                <!-- Display and alarm -->
+                <section class="settings-card">
+                    <h3><span class="icon">▣</span> Display &amp; alarm</h3>
+                    <div class="settings-stack">
+                        <div>
+                            <div class="settings-subtitle"><strong>Sleep mode</strong></div>
+                            <div class="settings-radio-list">
+                                <label for="sleepMode0">
+                                    <input type="radio" id="sleepMode0" name="sleepMode"
+                                           value="display off"
+                                           onclick="socket.send('set_sleepMode=0');">
+                                    Display off
+                                </label>
+                                <label for="sleepMode1">
+                                    <input type="radio" id="sleepMode1" name="sleepMode"
+                                           value="show the time" checked
+                                           onclick="socket.send('set_sleepMode=1');">
+                                    Show the time
+                                </label>
+                                <label for="sleepMode2">
+                                    <input type="radio" id="sleepMode2" name="sleepMode"
+                                           value="weather clock"
+                                           onclick="socket.send('set_sleepMode=2');">
+                                    Weather clock
+                                </label>
+                            </div>
+                        </div>
+
+                        <hr class="settings-divider">
+
+                        <div>
+                            <div class="settings-subtitle"><strong>Alarm</strong></div>
+                            <div class="settings-stack">
+                                <div class="settings-row">
+                                    <label for="selRingVolume">Ring Volume</label>
+                                    <select id="selRingVolume" class="settings-short-select"
+                                            onchange="socket.send('set_ringVolume=' + this.value);"
+                                            title="This is the volume at which the ringtone sounds in the event of an alarm. A value of 0 skips the ringtone sequence and immediately turns on the radio.">
+                                    </select>
+                                    <span class="txtRingVolume settings-inline-value" id="txtRingVolume"></span>
+                                </div>
+                                <div class="settings-row">
+                                    <label for="selVolumeAfterAlarm">Radio Volume After Alarm</label>
+                                    <select id="selVolumeAfterAlarm" class="settings-short-select"
+                                            onchange="socket.send('set_volAfterAlarm=' + this.value);"
+                                            title="This is the volume at which the radio plays. This volume is maintained as long as it is not manually changed.">
+                                    </select>
+                                    <span class="txtVolumeAfterAlarm settings-inline-value" id="txtVolumeAfterAlarm"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right column -->
+            <div class="settings-column">
+
+                <!-- Bluetooth settings -->
+                <section class="settings-card">
+                    <h3><span class="icon">ᛒ</span> Bluetooth (ESP32-S31)</h3>
+
+                    <div class="settings-stack">
+                        <div class="settings-row">
+                            <label for="chk_bt">BT Power</label>
+                            <input type="checkbox" id="chk_bt"
+                                   onclick="socket.send('set_bt_power=' + document.getElementById('chk_bt').checked);">
+                        </div>
+                        <div class="settings-row">
+                            <label for="BTname">BT sink name</label>
+                            <input id="BTname" type="text" inputmode="text"
+                                   class="settings-control"
+                                   onchange="this.value=this.value.replace(',', '.');">
+                            <button id="btnBTnameOK" type="button" onclick="set_BTname();">OK</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MDNS settings -->
+                <section class="settings-card">
+                    <h3><span class="icon">⌘</span> mDNS (OTA)</h3>
 
                     <div class="settings-row">
-                        <label for="TimeZoneSelect"><strong>Timezone</strong></label>
-                        <select id="TimeZoneSelect" class="settings-control"
-                                onchange="setTimeZone(this)"></select>
+                        <label for="MDNS">mDNS</label>
+                        <input id="MDNS" type="text" inputmode="text"
+                            class="settings-control"
+                            title="Enter the mDNS hostname of your MiniWebRadio. That is also the OTA name in platformio.ini.
+                                   If it says OFFICE here, the upload_port is &quot;OFFICE.local.&quot;">
+                        <button id="btnMDNSOK" type="button"
+                                onclick="set_MDNS();">OK</button>
                     </div>
+                </section>
 
-                    <hr class="settings-divider">
-
+                <!-- Audio settings -->
+                <section class="settings-card">
+                    <h3><span class="icon">♫</span> Audio</h3>
                     <div class="settings-row">
-                        <label for="chk_timeSpeech">Time announcement on the hour</label>
-                        <input type="checkbox" id="chk_timeSpeech"
-                               onclick="socket.send('set_timeAnnouncement=' + document.getElementById('chk_timeSpeech').checked);">
-                        <select id="timeSpeechLang" name="timeSpeechLang"
-                                onchange="socket.send('set_timeSpeechLang=' + this.value)">
-                            <option value="fr">fr</option>
-                            <option value="en">en</option>
-                            <option value="ru">ru</option>
+                        <label for="selVolumeSteps">Volume steps</label>
+                        <select id="selVolumeSteps" class="settings-short-select"
+                                onchange="socket.send('set_volumeSteps=' + this.value);"
+                                title="Specifies the number of volume levels to choose from. 21 is the lowest value. A change adjusts all other volume values to the new default.">
                         </select>
+                        <span class="settings-inline-value">Current: <span class="txtVolumeSteps" id="txtVolumeSteps"></span></span>
                     </div>
-                </div>
-            </section>
-
-            <!-- Bluetooth settings -->
-            <section class="settings-card">
-                <h3><span class="icon">ᛒ</span> Bluetooth (ESP32-S31)</h3>
-
-                <div class="settings-stack">
-                    <div class="settings-row">
-                        <label for="chk_bt">BT Power</label>
-                        <input type="checkbox" id="chk_bt"
-                               onclick="socket.send('set_bt_power=' + document.getElementById('chk_bt').checked);">
-                    </div>
-
-                    <div class="settings-row">
-                        <label for="BTname">BT sink name</label>
-                        <input id="BTname" type="text" inputmode="text"
-                               class="settings-control"
-                               onchange="this.value=this.value.replace(',', '.');">
-                        <button id="btnBTnameOK" type="button" onclick="set_BTname();">OK</button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Display and alarm -->
-            <section class="settings-card">
-                <h3><span class="icon">▣</span> Display &amp; alarm</h3>
-
-                <div class="settings-stack">
-                    <div>
-                        <div class="settings-subtitle"><strong>Sleep mode</strong></div>
-                        <div class="settings-radio-list">
-                            <label for="sleepMode0">
-                                <input type="radio" id="sleepMode0" name="sleepMode"
-                                       value="display off"
-                                       onclick="socket.send('set_sleepMode=0');">
-                                Display off
-                            </label>
-                            <label for="sleepMode1">
-                                <input type="radio" id="sleepMode1" name="sleepMode"
-                                       value="show the time" checked
-                                       onclick="socket.send('set_sleepMode=1');">
-                                Show the time
-                            </label>
-                            <label for="sleepMode2">
-                                <input type="radio" id="sleepMode2" name="sleepMode"
-                                       value="weather clock"
-                                       onclick="socket.send('set_sleepMode=2');">
-                                Weather clock
-                            </label>
-                        </div>
-                    </div>
-
-                    <hr class="settings-divider">
-
-                    <div>
-                        <div class="settings-subtitle"><strong>Alarm</strong></div>
-                        <div class="settings-stack">
-                            <div class="settings-row">
-                                <label for="selRingVolume">Ring Volume</label>
-                                <select id="selRingVolume" class="settings-short-select"
-                                        onchange="socket.send('set_ringVolume=' + this.value);"
-                                        title="This is the volume at which the ringtone sounds in the event of an alarm. A value of 0 skips the ringtone sequence and immediately turns on the radio.">
-                                </select>
-                                <span class="txtRingVolume settings-inline-value" id="txtRingVolume"></span>
-                            </div>
-
-                            <div class="settings-row">
-                                <label for="selVolumeAfterAlarm">Radio Volume After Alarm</label>
-                                <select id="selVolumeAfterAlarm" class="settings-short-select"
-                                        onchange="socket.send('set_volAfterAlarm=' + this.value);"
-                                        title="This is the volume at which the radio plays. This volume is maintained as long as it is not manually changed.">
-                                </select>
-                                <span class="txtVolumeAfterAlarm settings-inline-value" id="txtVolumeAfterAlarm"></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Audio settings -->
-            <section class="settings-card">
-                <h3><span class="icon">♫</span> Audio</h3>
-
-                <div class="settings-row">
-                    <label for="selVolumeSteps">Volume steps</label>
-                    <select id="selVolumeSteps" class="settings-short-select"
-                            onchange="socket.send('set_volumeSteps=' + this.value);"
-                            title="Specifies the number of volume levels to choose from. 21 is the lowest value. A change adjusts all other volume values to the new default.">
-                    </select>
-                    <span class="settings-inline-value">Current: <span class="txtVolumeSteps" id="txtVolumeSteps"></span></span>
-                </div>
-            </section>
+                </section>
+            </div>
 
             <!-- Weather settings -->
             <section class="settings-card settings-card-wide">
                 <h3><span class="icon">☀</span> Weather</h3>
-
                 <div class="settings-weather-grid">
                     <div class="settings-stack">
                         <div class="settings-row">
@@ -3982,25 +4010,21 @@ function appendToTerminal(text) {
                             <select id="CitySelect" class="settings-control"
                                     onchange="selectCity(this)"></select>
                         </div>
-
                         <div class="settings-row">
                             <label for="CityLong">Longitude</label>
                             <input id="CityLong" type="text" inputmode="decimal"
                                    onchange="this.value=this.value.replace(',', '.');">
                         </div>
-
                         <div class="settings-row">
                             <label for="CityLat">Latitude</label>
                             <input id="CityLat" type="text" inputmode="decimal"
                                    onchange="this.value=this.value.replace(',', '.');">
                         </div>
-
                         <div class="settings-row">
                             <label></label>
                             <button id="btnCityOK" type="button" onclick="setOwnLocation();">Apply location</button>
                         </div>
                     </div>
-
                     <div class="settings-weather-units">
                         <div class="settings-row">
                             <label for="selTempUnit">Unit of temperature</label>
@@ -4010,7 +4034,6 @@ function appendToTerminal(text) {
                                 <option value="F">°F</option>
                             </select>
                         </div>
-
                         <div class="settings-row">
                             <label for="selPressUnit">Unit of pressure</label>
                             <select id="selPressUnit"
@@ -4019,7 +4042,6 @@ function appendToTerminal(text) {
                                 <option value="mmHg">mmHg</option>
                             </select>
                         </div>
-
                         <div class="settings-row">
                             <label for="selWindUnit">Unit of wind speed</label>
                             <select id="selWindUnit"
@@ -4032,7 +4054,6 @@ function appendToTerminal(text) {
                     </div>
                 </div>
             </section>
-
         </div>
     </div>
 <!--===============================================================================================================================================-->

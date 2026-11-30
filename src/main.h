@@ -299,6 +299,7 @@ ps_ptr<char> s_pressure_unit = "hPa";    // hPa or mmHg
 ps_ptr<char> s_wind_speed_unit = "km/h"; // km/h, m/s, bft
 ps_ptr<char> s_version;
 ps_ptr<char> s_BTName = "BT Sink";
+ps_ptr<char> s_mDNS = "MiniWebRadio";
 
 #include "mwr_src/classes.hpp"
 

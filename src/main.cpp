@@ -8,7 +8,7 @@
     MiniWebRadio -- Webradio receiver for ESP32-S3
 
     first release on 03/2017                                                                                                      */char Version[] ="\
-    Version 4.2.2a - Nov 29, 2026                                                                                                               ";
+    Version 4.2.2b - Nov 30, 2026                                                                                                               ";
 
 /*  display (320x240px) with controller ILI9341 or
     display (480x320px) with controller ILI9486, ILI9488 or ST7796 (SPI) or
@@ -164,6 +164,7 @@ void setup() {
     printfln(s_tag.setup, "last connected host: " ANSI_ESC_YELLOW "{}", s_settings.lastconnectedhost);
     printfln(s_tag.setup, "connection timeout: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " ms", CONN_TIMEOUT);
     printfln(s_tag.setup, "connection timeout SSL: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " ms", CONN_TIMEOUT_SSL);
+    printfln(s_tag.setup, "mDNS and OTA name: " ANSI_ESC_CYAN "{}", s_mDNS);
 
     if (s_volume.volumeSteps < 21) s_volume.volumeSteps = 21;
 
@@ -247,7 +248,7 @@ void loop() {
     BH1750.loop();
     // clang-format off
     if (s_start_counter) s_start_counter++;
-    if (s_start_counter == 10)                       { MDNS.begin("MiniWebRadio"); }
+    if (s_start_counter == 10)                       { MDNS.begin(s_mDNS.c_get()); }
     if (s_start_counter == 20)                       { MDNS.addService("esp32", "tcp", 80); }
     if (s_start_counter == 30 && WiFi.isConnected()) { ArduinoOTA.begin(); }
     if (s_start_counter == 40)                       { ftpSrv.begin(SD_MMC, FTP_USERNAME, FTP_PASSWORD); }
@@ -705,6 +706,7 @@ boolean defaultsettings() {
     s_bt_emitter.enabled = parseJson("\"KCX_BTpower\":").equals("true") ? true : false;
     s_bt_emitter.mode = parseJson("\"KCX_BTmode\":").equals("TX") ? "TX" : "RX";
     s_BTName = parseJson("\"BT_Sink_Name\":");
+    s_mDNS = parseJson("\"MDNS\":");
     s_f_bt_power = parseJson("\"BT_Power\":").equals("true") ? true : false;
     s_alarmtime[0] = computeMinuteOfTheDay(parseJson("\"alarmtime_sun\":"));
     s_alarmtime[1] = computeMinuteOfTheDay(parseJson("\"alarmtime_mon\":"));
@@ -771,6 +773,7 @@ void updateSettings() {
     jO.appendf(",\n  \"KCX_BTvolume\":{}", s_bt_emitter.volume);
     jO.appendf(",\n  \"KCX_BTpower\":\"{}\"", s_bt_emitter.enabled);
     jO.appendf(",\n  \"KCX_BTmode\":\"{}\"", bt_emitter.getMode());
+    jO.appendf(",\n  \"MDNS\":\"{}\"", s_mDNS);
     jO.appendf(",\n  \"BT_Sink_Name\":\"{}\"", s_BTName);
     jO.appendf(",\n  \"BT_Power\":\"{}\"", s_f_bt_power);
     jO.appendf(",\n  \"alarmtime_sun\":\"{:02}:{:02}\"", s_alarmtime[0] / 60, s_alarmtime[0] % 60);
@@ -1225,7 +1228,7 @@ bool connectToWiFi() {
 // pause all non-essential subsystems for the duration of the transfer so loop() can dedicate the core to OTA alone
 // (see s_f_otaRunning handling in loop()).
 void setupOTA() {
-    ArduinoOTA.setHostname("MiniWebRadio");
+    ArduinoOTA.setHostname(s_mDNS.c_get());
     ArduinoOTA.onStart([]() {
         s_f_otaRunning = true;
         ticker100ms.detach(); // stop the 100ms ISR, it has no benefit during OTA and only adds jitter
@@ -3640,6 +3643,9 @@ void WEBSRV_onCommand(ps_ptr<char> cmd, ps_ptr<char> param, ps_ptr<char> arg){  
     CMD_EQUALS("get_bt_power"){         s_BTName ? webSrv.send("BT_power=", "1") : webSrv.send("BT_power=", "0"); return;}
     CMD_EQUALS("set_BTname"){           s_BTName = param; audio.settings.BT_DEV_NANE=s_BTName; printfln(s_tag.webserver, "BT dev name is: " ANSI_ESC_CYAN "'{}'", s_BTName); return;}
     CMD_EQUALS("get_BTname"){           webSrv.send("BTname=", s_BTName); return;}
+
+    CMD_EQUALS("set_MDNS"){             s_mDNS = param; printfln(s_tag.webserver, "mDNS and OTA name is: " ANSI_ESC_CYAN "'{}'", s_mDNS); return;}
+    CMD_EQUALS("get_MDNS"){             webSrv.send("MDNS=", s_mDNS); return;}
 
     CMD_EQUALS("hardcopy"){             printfln(s_tag.webserver, "Webpage: " ANSI_ESC_YELLOW "create a display hardcopy"); make_hardcopy_on_sd(); webSrv.send("hardcopy=", "/hardcopy.bmp"); return;}
 
