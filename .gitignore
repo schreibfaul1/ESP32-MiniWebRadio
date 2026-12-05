@@ -2,7 +2,9 @@
 .vscode
 .env
 .cache
+.dummy
 platformio_override.ini
+compile_commands.json
 build
 build_log.txt
 build_log_full.txt

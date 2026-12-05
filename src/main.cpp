@@ -8,10 +8,10 @@
     MiniWebRadio -- Webradio receiver for ESP32-S3
 
     first release on 03/2017                                                                                                      */char Version[] ="\
-    Version 4.2.2b - Nov 30, 2026                                                                                                               ";
+    Version 4.2.2c - Dec, 05 2026                                                                                                               ";
 
 /*  display (320x240px) with controller ILI9341 or
-    display (480x320px) with controller ILI9486, ILI9488 or ST7796 (SPI) or
+    display (480x320px) with controller ILI9488 or ST7796 (SPI) or
     display (800x480px) (RGB-HMI) with TP controller GT911 (I2C)
     display (1024x600px) (DSI) with TP controller GT911 (I2C)
 
