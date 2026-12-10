@@ -620,6 +620,10 @@ void ui_bufferFilled() {
     printfln(s_tag.terminal, "inBuffer filled {} bytes", audio.inBufferFilled());
     printfln(s_tag.terminal, "inBuffer free   {} bytes", audio.inBufferFree());
 }
+void ui_inBuffStat() {
+    printfln(s_tag.terminal, "inBuffer status");
+    audio.inBufferStatus();
+}
 void ui_fontTest(uint16_t s) {
     if (s == 0) s_streamTitle = "We’re Going To Ibiza";
     if (s == 1) s_streamTitle = "Á á É é Í í Ó ó Ő ő Ú ú Ű ű";
@@ -784,6 +788,7 @@ void user_input(ps_ptr<char> input) {
     if (input.starts_with("lf")) ui_localFile(input.substr(2).to_uint16());        // file starts at 30s; lf30
     if (input == "cts") ui_connecttospeech();                                      // connect to speech
     if (input == "bfi") ui_bufferFilled();                                         // buffer filled
+    if (input == "ibs") ui_inBuffStat();                                           // inBuffer status
     if (input.starts_with("ft")) ui_fontTest(input.substr(2).to_uint16());         // test some characters shown as streamTitle
     if (input.starts_with("stoff")) ui_setTimeOffset(input.substr(5).to_int16());  // set offset +- x seconds; stoff-25
     if (input.starts_with("sapt")) ui_setPlayTime(input.substr(4).to_int16());     // set audio playtime at x seconds

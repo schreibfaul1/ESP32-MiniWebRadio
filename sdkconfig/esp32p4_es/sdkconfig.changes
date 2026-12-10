@@ -148,7 +148,7 @@ CONFIG_MBEDTLS_KEY_EXCHANGE_RSA_PSK=y
 #
 # Log Level
 #
-CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_DEFAULT_LEVEL_ERROR=y
 CONFIG_LOG_MAXIMUM_EQUALS_DEFAULT=y
 # ——————————————————————————————————————————————————————————————————————————————
 #
