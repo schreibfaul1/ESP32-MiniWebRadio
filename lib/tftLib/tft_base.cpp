@@ -1011,7 +1011,7 @@ void TFT_Base::GIF_DecoderReset() {
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 bool TFT_Base::drawJpgFile(fs::FS& fs, ps_ptr<char> path, uint16_t x, uint16_t y, uint16_t maxWidth, uint16_t maxHeight) {
     if (!fs.exists(path.c_get())) {
-        log_e("file %s not exists", path);
+        log_e("file %s not exists", path.c_get());
         return false;
     }
     if (maxWidth)
@@ -1029,18 +1029,33 @@ bool TFT_Base::drawJpgFile(fs::FS& fs, ps_ptr<char> path, uint16_t x, uint16_t y
         JPEG_setJpgScale(1);
         return false;
     }
-    JPEG_getSdJpgSize(&m_jpgWidth, &m_jpgHeight);
-    m_jpegPixelBuffer = (uint16_t*)ps_calloc(m_jpgWidth * m_jpgHeight, 2);
+    if (JPEG_getSdJpgSize(&m_jpgWidth, &m_jpgHeight) != JDR_OK) {
+        m_jpgSdFile.close();
+        return false;
+    }
 
-    int res = JPEG_drawSdJpg(0, 0);
-    (void)res;
-    // log_w("path %s, res %i, x %i, y %i, m_jpgWidth %i, m_jpgHeight %i", path, res, x, y, m_jpgWidth, m_jpgHeight);
+    // JPEG_mcu_output discards partial pixels when downscaling.
+    m_jpgWidth >>= m_jpgScale;
+    m_jpgHeight >>= m_jpgScale;
+    const size_t pixels = size_t(m_jpgWidth) * m_jpgHeight;
+    if (!pixels || pixels > SIZE_MAX / sizeof(uint16_t) || m_jpgWidth > INT16_MAX || m_jpgHeight > INT16_MAX) {
+        m_jpgSdFile.close();
+        return false;
+    }
+    m_jpegPixelBuffer = (uint16_t*)ps_calloc(pixels, sizeof(uint16_t));
+    if (!m_jpegPixelBuffer) {
+        log_e("Not enough PSRAM for JPEG %s (%u x %u)", path.c_get(), m_jpgWidth, m_jpgHeight);
+        m_jpgSdFile.close();
+        return false;
+    }
+
+    const uint8_t result = JPEG_drawSdJpg(0, 0);
     m_jpgSdFile.close();
 
-    renderRGB565(x, y, m_jpgWidth, m_jpgHeight, m_jpegPixelBuffer, NULL);
-
+    const bool drawn = result == JDR_OK && renderRGB565(x, y, m_jpgWidth, m_jpgHeight, m_jpegPixelBuffer, nullptr);
     free(m_jpegPixelBuffer);
-    return true;
+    m_jpegPixelBuffer = nullptr;
+    return drawn;
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 void TFT_Base::JPEG_setJpgScale(uint8_t scaleFactor) {
@@ -1068,9 +1083,9 @@ unsigned int TFT_Base::JPEG_jd_input(JDEC* jdec, uint8_t* buf, unsigned int len)
         bytesLeft = m_jpgSdFile.available();                                            // Check how many bytes are available
         if (bytesLeft < len) len = bytesLeft;
         if (buf) {
-            m_jpgSdFile.read(buf, len); // Read into buffer, pointer moved as well
+            return m_jpgSdFile.read(buf, len);
         } else {
-            m_jpgSdFile.seek(m_jpgSdFile.position() + len); // Buffer is null, so skip data by moving pointer
+            if (!m_jpgSdFile.seek(m_jpgSdFile.position() + len)) return 0;
         }
     }
     return len;
@@ -1091,7 +1106,7 @@ int TFT_Base::JPEG_jd_output(JDEC* jdec, void* bitmap, JRECT* jrect) {
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 bool TFT_Base::JPEG_tft_output(int16_t blockX, int16_t blockY, uint16_t w, uint16_t h, uint16_t* bitmap) {
-    if (!bitmap || w == 0 || h == 0) return false;
+    if (!m_jpegPixelBuffer || !bitmap || blockX < 0 || blockY < 0 || w == 0 || h == 0) return false;
 
     // Write MCU block into linear JPEG pixel buffer (no rotation!)
     for (uint16_t localY = 0; localY < h; ++localY) {
@@ -1109,7 +1124,7 @@ bool TFT_Base::JPEG_tft_output(int16_t blockX, int16_t blockY, uint16_t w, uint1
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 uint8_t TFT_Base::JPEG_drawSdJpg(int32_t x, int32_t y) {
-    JDEC    jdec;
+    JDEC    jdec{};
     uint8_t r = JDR_OK;
 
     m_jpg_source = TJPG_SD_FILE;
@@ -1123,7 +1138,7 @@ uint8_t TFT_Base::JPEG_drawSdJpg(int32_t x, int32_t y) {
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 uint8_t TFT_Base::JPEG_getSdJpgSize(uint16_t* w, uint16_t* h) {
 
-    JDEC    jdec;
+    JDEC    jdec{};
     uint8_t r = JDR_OK;
     *w = 0;
     *h = 0;
@@ -1134,7 +1149,7 @@ uint8_t TFT_Base::JPEG_getSdJpgSize(uint16_t* w, uint16_t* h) {
         *w = jdec.width;
         *h = jdec.height;
     }
-    m_jpgSdFile.seek(0);
+    if (!m_jpgSdFile.seek(0)) return JDR_INP;
     return r;
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
