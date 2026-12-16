@@ -778,6 +778,11 @@ void ui_aam(){
     aam ? printfln(s_tag.terminal, "anti automute is on") : printfln(s_tag.terminal, "anti automute is off");
 }
 
+void ui_afl(){
+    audio.settings.FILE_LOOP_COUNTER++;
+    printfln(s_tag.terminal, "audio file loop counter; {}", audio.settings.FILE_LOOP_COUNTER);
+}
+
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 void user_input(ps_ptr<char> input) {
 
@@ -817,4 +822,5 @@ void user_input(ps_ptr<char> input) {
     if (input == "kern") ui_kernig();                                              // distance between two letters that can be moved closer together
     if (input == "btoo") ui_btoo();                                                // bt classic source on/off
     if (input == "aam") ui_aam();                                                  // anti automute for some dacs after 1024 LRCK with zero I2S
+    if (input == "afl") ui_afl();                                                  // audio file loop
 }
