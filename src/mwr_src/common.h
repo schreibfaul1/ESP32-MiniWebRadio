@@ -332,17 +332,17 @@ bool get_esp_items(uint8_t* s_resetReason, bool* s_f_FFatFound) {
     uint8_t      avMajor = ESP_ARDUINO_VERSION_MAJOR;
     uint8_t      avMinor = ESP_ARDUINO_VERSION_MINOR;
     uint8_t      avPatch = ESP_ARDUINO_VERSION_PATCH;
-    printfln(s_tag.sys_info, "ESP32 Chip: {}", chipModel);
-    printfln(s_tag.sys_info, "Arduino Version: {}.{}.{}", avMajor, avMinor, avPatch);
+    printfln(s_tag.sys_info, "🟡 ESP32 Chip: {}", chipModel);
+    printfln(s_tag.sys_info, "🟡 Arduino Version: {}.{}.{}", avMajor, avMinor, avPatch);
     uint8_t idfMajor = ESP_IDF_VERSION_MAJOR;
     uint8_t idfMinor = ESP_IDF_VERSION_MINOR;
     uint8_t idfPatch = ESP_IDF_VERSION_PATCH;
-    printfln(s_tag.sys_info, "ESP-IDF Version: {}.{}.{}", idfMajor, idfMinor, idfPatch);
-    printfln(s_tag.sys_info, "audioI2S Version: {}", audio.getVersion());
-    printfln(s_tag.sys_info, "ARDUINO_LOOP_STACK_SIZE: {} words (32 bit)", CONFIG_ARDUINO_LOOP_STACK_SIZE);
-    printfln(s_tag.sys_info, "FLASH size: {} bytes, speed: {} MHz", (long unsigned)ESP.getFlashChipSize(), (long unsigned)ESP.getFlashChipSpeed() / 1000000);
-    printfln(s_tag.sys_info, "CPU speed: {} MHz", (long unsigned)ESP.getCpuFreqMHz());
-    printfln(s_tag.sys_info, "SDMMC speed: {} MHz", SDMMC_FREQUENCY / 1000000);
+    printfln(s_tag.sys_info, "🟡 ESP-IDF Version: {}.{}.{}", idfMajor, idfMinor, idfPatch);
+    printfln(s_tag.sys_info, "🟡 audioI2S Version: {}", audio.getVersion());
+    printfln(s_tag.sys_info, "🟡 ARDUINO_LOOP_STACK_SIZE: {} words (32 bit)", CONFIG_ARDUINO_LOOP_STACK_SIZE);
+    printfln(s_tag.sys_info, "🟡 FLASH size: {} bytes, speed: {} MHz", (long unsigned)ESP.getFlashChipSize(), (long unsigned)ESP.getFlashChipSpeed() / 1000000);
+    printfln(s_tag.sys_info, "🟡 CPU speed: {} MHz", (long unsigned)ESP.getCpuFreqMHz());
+    printfln(s_tag.sys_info, "🟡 SDMMC speed: {} MHz", SDMMC_FREQUENCY / 1000000);
 #ifdef TFT_MODE_SPI
     printfln(s_tag.sys_info, "TFT speed: {} MHz", TFT_FREQUENCY / 1000000);
 #endif
@@ -350,17 +350,17 @@ bool get_esp_items(uint8_t* s_resetReason, bool* s_f_FFatFound) {
     if (!psramInit()) {
         printfln(s_tag.sys_info, ANSI_ESC_RED "PSRAM not found! MiniWebRadio doesn't work properly without PSRAM!");
     } else {
-        printfln(s_tag.sys_info, "PSRAM total size: {} bytes, usable {} bytes", esp_psram_get_size(), ESP.getPsramSize());
+        printfln(s_tag.sys_info, "🟡 PSRAM total size: {} bytes, usable {} bytes", esp_psram_get_size(), ESP.getPsramSize());
     }
     if (ESP.getFlashChipSize() > 80000000) {
         if (!FFat.begin()) {
             if (!FFat.format()) printfln(s_tag.sys_info, "FFat Mount Failed\n");
         } else {
-            printfln(s_tag.sys_info, "FFat total space: {} bytes, free space: {} bytes", FFat.totalBytes(), FFat.freeBytes());
+            printfln(s_tag.sys_info, "🟡 FFat total space: {} bytes, free space: {} bytes", FFat.totalBytes(), FFat.freeBytes());
             *s_f_FFatFound = true;
         }
     }
-    printfln(s_tag.sys_info, "Arduino is pinned to core {}", xPortGetCoreID());
+    printfln(s_tag.sys_info, "🟡 Arduino is pinned to core {}", xPortGetCoreID());
     const char* rr = NULL;
     *s_resetReason = (esp_reset_reason_t)esp_reset_reason();
     switch (*s_resetReason) {
@@ -379,7 +379,7 @@ bool get_esp_items(uint8_t* s_resetReason, bool* s_f_FFatFound) {
         case ESP_RST_BROWNOUT: rr = "Brownout reset (software or hardware)"; break;
         case ESP_RST_SDIO: rr = "Reset over SDIO"; break;
     }
-    printfln(s_tag.sys_info, "RESET_REASON: {}", rr);
+    printfln(s_tag.sys_info, "🟡 RESET_REASON: {}", rr);
     if (chipModel.equals("ESP32-S3")) {
     } // ...  okay
     else if (chipModel.equals("ESP32-P4")) {
