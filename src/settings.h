@@ -16,9 +16,9 @@
 // #define LCD_DISPLAY_ESP32_S3_40        // Hosyond            SPI display  480x320, 4"              ST7796,             FT6x63,  esp32s3 N16R8
 // #define ESP32_8048S070                 // Sunton             RGB display  800x480, 7",             ST7262              GT911,   esp32s3 N16R8
 // #define ESP32_S3_Touch_LCD7            // Waveshare          RGB display  800x480, 7",             ST7262              GT911,   esp32s3 N8R8
-#define ESP32_S31_Touch_LCD_43C        // Waveshare          RGB display  800x480, 4.3",           ST7262              GT911,   esp32s31 N16R16V
+// #define ESP32_S31_Touch_LCD_43C        // Waveshare          RGB display  800x480, 4.3",           ST7262              GT911,   esp32s31 N16R16V
 // #define ESP32_P4_WIFI6_TOUCH_LCD_43    // Waveshare          DSI display  800x480, 4.3",           ST7701,             GT911,   esp32p4 N32R32
-// #define ESP32_P4_WIFI6_TOUCH_LCD7_7B   // Waveshare          DSI display 1024x600, 7",             EK97007,            GT911,   esp32p4_es N32R32
+#define ESP32_P4_WIFI6_TOUCH_LCD7_7B   // Waveshare          DSI display 1024x600, 7",             EK97007,            GT911,   esp32p4_es N32R32
 // #define JC1060P470                     // Guition            DSI display 1024x600, 7",             JD9165,             GT911,   esp32p4_es N32R32
 // #define JC4880P443                     // Guition            DSI display  800x480, 4.3",           ST7701,             GT911,   esp32p4_es N16R32
 // #define USER_DEFINED_DISPLAY           // Self configurated ESP32-S3 or ESP32-P4 devBoard with SPI display
@@ -391,7 +391,7 @@
         #define AMP_EN_INVERSION     0 // (0) HIGH - amp is enabled, (1) LOW - amp is enabled
 
 const Pins RGB_PINS = { // SUNTON 7"
-    .b0 = 15, .b1 = 7, .b2 = 6, .b3 = 5, .b4 = 4, .g0 = 9, .g1 = 46, .g2 = 3, .g3 = 8, .g4 = 16, .g5 = 1, .r0 = 14, .r1 = 21, .r2 = 47, .r3 = 48, .r4 = 45, .hsync = 39, .vsync = 40, .de = 41, .pclk = 42, .bl = -1};
+    .b0 = 15, .b1 = 7, .b2 = 6, .b3 = 5, .b4 = 4, .g0 = 9, .g1 = 46, .g2 = 3, .g3 = 8, .g4 = 16, .g5 = 1, .r0 = 14, .r1 = 21, .r2 = 47, .r3 = 48, .r4 = 45, .hsync = 39, .vsync = 40, .de = 41, .pclk = 42, .bl = 2};
 
 const Timing RGB_TIMING = {.h_res = 800, .v_res = 480, .pixel_clock_hz = 8600000, .hsync_pulse_width = 40, .hsync_back_porch = 16, .hsync_front_porch = 10, .vsync_pulse_width = 20, .vsync_back_porch = 10, .vsync_front_porch = 22};
 
@@ -408,7 +408,7 @@ const Timing RGB_TIMING = {.h_res = 800, .v_res = 480, .pixel_clock_hz = 8600000
         #define BT_EMITTER_TX       -1 // must be -1, not enough pins
         #define BT_EMITTER_MODE     -1 // must be -1, not enough pins
         #define BT_EMITTER_CONNECT  -1 // must be -1, not enough pins
-        #define TFT_BL              2  // same as RGB_PINS.bl
+        #define TFT_BL               2  // same as RGB_PINS.bl
         #define I2C_SDA             19 // I2C, data line for capacitive touchpad and light sensor (-1 if not available)
         #define I2C_SCL             20 // I2C, clock line for capacitive touchpad and light sensor (-1 if not available)
         #define AMP_ENABLED         -1 // onboard amplifier (-1 if not available)

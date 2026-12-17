@@ -1011,7 +1011,7 @@ void TFT_Base::GIF_DecoderReset() {
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 bool TFT_Base::drawJpgFile(fs::FS& fs, ps_ptr<char> path, uint16_t x, uint16_t y, uint16_t maxWidth, uint16_t maxHeight) {
     if (!fs.exists(path.c_get())) {
-        log_e("file %s not exists", path);
+        log_e("file %s not exists", path.c_get());
         return false;
     }
     if (maxWidth)
@@ -1029,18 +1029,33 @@ bool TFT_Base::drawJpgFile(fs::FS& fs, ps_ptr<char> path, uint16_t x, uint16_t y
         JPEG_setJpgScale(1);
         return false;
     }
-    JPEG_getSdJpgSize(&m_jpgWidth, &m_jpgHeight);
-    m_jpegPixelBuffer = (uint16_t*)ps_calloc(m_jpgWidth * m_jpgHeight, 2);
+    if (JPEG_getSdJpgSize(&m_jpgWidth, &m_jpgHeight) != JDR_OK) {
+        m_jpgSdFile.close();
+        return false;
+    }
 
-    int res = JPEG_drawSdJpg(0, 0);
-    (void)res;
-    // log_w("path %s, res %i, x %i, y %i, m_jpgWidth %i, m_jpgHeight %i", path, res, x, y, m_jpgWidth, m_jpgHeight);
+    // JPEG_mcu_output discards partial pixels when downscaling.
+    m_jpgWidth >>= m_jpgScale;
+    m_jpgHeight >>= m_jpgScale;
+    const size_t pixels = size_t(m_jpgWidth) * m_jpgHeight;
+    if (!pixels || pixels > SIZE_MAX / sizeof(uint16_t) || m_jpgWidth > INT16_MAX || m_jpgHeight > INT16_MAX) {
+        m_jpgSdFile.close();
+        return false;
+    }
+    m_jpegPixelBuffer = (uint16_t*)ps_calloc(pixels, sizeof(uint16_t));
+    if (!m_jpegPixelBuffer) {
+        log_e("Not enough PSRAM for JPEG %s (%u x %u)", path.c_get(), m_jpgWidth, m_jpgHeight);
+        m_jpgSdFile.close();
+        return false;
+    }
+
+    const uint8_t result = JPEG_drawSdJpg(0, 0);
     m_jpgSdFile.close();
 
-    renderRGB565(x, y, m_jpgWidth, m_jpgHeight, m_jpegPixelBuffer, NULL);
-
+    const bool drawn = result == JDR_OK && renderRGB565(x, y, m_jpgWidth, m_jpgHeight, m_jpegPixelBuffer, nullptr);
     free(m_jpegPixelBuffer);
-    return true;
+    m_jpegPixelBuffer = nullptr;
+    return drawn;
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 void TFT_Base::JPEG_setJpgScale(uint8_t scaleFactor) {
@@ -1068,9 +1083,9 @@ unsigned int TFT_Base::JPEG_jd_input(JDEC* jdec, uint8_t* buf, unsigned int len)
         bytesLeft = m_jpgSdFile.available();                                            // Check how many bytes are available
         if (bytesLeft < len) len = bytesLeft;
         if (buf) {
-            m_jpgSdFile.read(buf, len); // Read into buffer, pointer moved as well
+            return m_jpgSdFile.read(buf, len);
         } else {
-            m_jpgSdFile.seek(m_jpgSdFile.position() + len); // Buffer is null, so skip data by moving pointer
+            if (!m_jpgSdFile.seek(m_jpgSdFile.position() + len)) return 0;
         }
     }
     return len;
@@ -1091,7 +1106,7 @@ int TFT_Base::JPEG_jd_output(JDEC* jdec, void* bitmap, JRECT* jrect) {
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 bool TFT_Base::JPEG_tft_output(int16_t blockX, int16_t blockY, uint16_t w, uint16_t h, uint16_t* bitmap) {
-    if (!bitmap || w == 0 || h == 0) return false;
+    if (!m_jpegPixelBuffer || !bitmap || blockX < 0 || blockY < 0 || w == 0 || h == 0) return false;
 
     // Write MCU block into linear JPEG pixel buffer (no rotation!)
     for (uint16_t localY = 0; localY < h; ++localY) {
@@ -1109,7 +1124,7 @@ bool TFT_Base::JPEG_tft_output(int16_t blockX, int16_t blockY, uint16_t w, uint1
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 uint8_t TFT_Base::JPEG_drawSdJpg(int32_t x, int32_t y) {
-    JDEC    jdec;
+    JDEC    jdec{};
     uint8_t r = JDR_OK;
 
     m_jpg_source = TJPG_SD_FILE;
@@ -1123,7 +1138,7 @@ uint8_t TFT_Base::JPEG_drawSdJpg(int32_t x, int32_t y) {
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 uint8_t TFT_Base::JPEG_getSdJpgSize(uint16_t* w, uint16_t* h) {
 
-    JDEC    jdec;
+    JDEC    jdec{};
     uint8_t r = JDR_OK;
     *w = 0;
     *h = 0;
@@ -1134,7 +1149,7 @@ uint8_t TFT_Base::JPEG_getSdJpgSize(uint16_t* w, uint16_t* h) {
         *w = jdec.width;
         *h = jdec.height;
     }
-    m_jpgSdFile.seek(0);
+    if (!m_jpgSdFile.seek(0)) return JDR_INP;
     return r;
 }
 // ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -3491,6 +3506,7 @@ bool TFT_Base::drawPngFile(fs::FS& fs, ps_ptr<char> path, uint16_t x, uint16_t y
 
     png_state = PNG_NEW;
     png_error = PNG_EOK;
+    png_transparent_gray = -1;
     png_color_type = PNG_RGBA;
     png_color_depth = 8;
     png_format = PNG_RGBA8;
@@ -3501,27 +3517,44 @@ bool TFT_Base::drawPngFile(fs::FS& fs, ps_ptr<char> path, uint16_t x, uint16_t y
     png_max_height = maxHeight;
 
     if (!fs.exists(path.c_get())) {
-        log_e("File not found: %s", path);
-        return NULL;
+        log_e("File not found: %s", path.c_get());
+        return false;
     }
     png_file = fs.open(path.c_get(), "r");
     if (!png_file) {
         log_e(ANSI_ESC_RED "[%s:%i] Failed to open file for reading" ANSI_ESC_RESET, __FILE__, __LINE__);
         return NULL;
     }
-    int file_size = png_file.size(); /* get filesize */
-    png_buffer = (char*)ps_malloc(file_size);
-    png_size = file_size;
-    if (!png_buffer) {
-        log_e(ANSI_ESC_RED "[%s:%i] Failed to allocate %i bytes for file %s" ANSI_ESC_RESET, __FILE__, __LINE__, png_file.size(), png_file.name());
+    const size_t file_size = png_file.size();
+    if (file_size < 33 || file_size > INT_MAX) {
         png_file.close();
-        return NULL;
+        return false;
     }
-    png_file.readBytes(png_buffer, (size_t)file_size);
+    png_buffer = (char*)ps_malloc(file_size);
+    if (!png_buffer) {
+        png_error = PNG_ENOMEM;
+        log_e("Failed to allocate %u bytes for file %s", (unsigned)file_size, png_file.name());
+        png_file.close();
+        return false;
+    }
+    png_size = png_file.readBytes(png_buffer, file_size);
     png_file.close();
-    int err = png_decode();
-    //  log_w("png_decode err=%i",err);
-    return err == PNG_EOK;
+    if (png_size == file_size) {
+        png_error = png_decode();
+    } else {
+        png_error = PNG_EMALFORMED;
+    }
+    free(png_buffer);
+    png_buffer = nullptr;
+    png_size = 0;
+
+    if (png_error == PNG_EOK) {
+        png_draw_into_Framebuffer(png_pos_x, png_pos_y, png_width, png_height, png_outbuffer, png_outbuff_size, png_format);
+    }
+    free(png_outbuffer);
+    png_outbuffer = nullptr;
+    png_outbuff_size = 0;
+    return png_error == PNG_EOK;
 }
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 char TFT_Base::read_bit(uint32_t* bitpointer, const char* bitstream) {
@@ -3547,7 +3580,7 @@ void TFT_Base::huffman_tree_init(huffman_tree* tree, uint16_t* buffer, uint16_t 
  * bits that a code in the tree can have. return value is error.*/
 void TFT_Base::huffman_tree_create_lengths(huffman_tree* tree, const uint16_t* bitlen) {
     uint16_t tree1d[MAX_SYMBOLS];
-    uint16_t blcount[MAX_BIT_LENGTH];
+    uint16_t blcount[MAX_BIT_LENGTH + 1];
     uint16_t nextcode[MAX_BIT_LENGTH + 1];
     uint16_t bits, n, i;
     uint16_t nodefilled = 0; /*up to which node it is filled */
@@ -3873,7 +3906,7 @@ void TFT_Base::inflate_huffman(char* out, uint32_t outsize, const char* in, uint
             start = (*pos);
             backward = start - distance;
 
-            if ((*pos) + length >= outsize) {
+            if (distance > start || (*pos) + length > outsize) {
                 log_e("output buffer is too small");
                 png_error = PNG_EMALFORMED;
                 return;
@@ -3916,7 +3949,7 @@ void TFT_Base::inflate_uncompressed(char* out, uint32_t outsize, const char* in,
         return;
     }
 
-    if ((*pos) + len >= outsize) {
+    if ((*pos) + len > outsize) {
         log_e("output buffer is too small");
         png_error = PNG_EMALFORMED;
         return;
@@ -3951,7 +3984,7 @@ int8_t TFT_Base::uz_inflate_data(char* out, uint32_t outsize, const char* in, ui
 
         /* read block control bits */
         done = read_bit(&bp, &in[inpos]);
-        btype = read_bit(&bp, &in[inpos]) | (read_bit(&bp, &in[inpos]) << 1);
+        btype = read_bits(&bp, &in[inpos], 2);
 
         /* process control type appropriateyly */
         if (btype == 3) {
@@ -3998,9 +4031,7 @@ int8_t TFT_Base::uz_inflate(char* out, uint32_t outsize, const char* in, uint32_
     }
 
     /* create output buffer */
-    uz_inflate_data(out, outsize, in, insize, 2);
-
-    return png_error;
+    return uz_inflate_data(out, outsize, in, insize, 2);
 }
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 /*Paeth predicter, used by PNG filter type 4*/
@@ -4147,15 +4178,9 @@ int8_t TFT_Base::png_decode() {
     uint32_t    inflated_size;
     int8_t      error = 0;
 
-    /* if we have an error state, bail now */
-    if (error != PNG_EOK) { return error; }
-
-    /* parse the main header, if necessary */
-    png_read_header();
-    if (error != PNG_EOK) { return error; }
-
-    /* if the state is not HEADER (meaning we are ready to decode the image), stop now */
-    if (png_state != PNG_HEADER) { return error; }
+    if (!png_read_header()) return png_error;
+    if (png_color_type == PNG_PAL) return PNG_EUNFORMAT;
+    if (!png_width || !png_height || uint64_t(png_width) * png_height * png_get_bpp() > UINT32_MAX - 7) return PNG_EMALFORMED;
     chunk = png_buffer + 33;
 
     /* scan through the chunks, finding the size of all IDAT chunks, and also verify general well-formed-ness */
@@ -4192,6 +4217,9 @@ int8_t TFT_Base::png_decode() {
         /* parse chunks */
         if (upng_chunk_type(chunk) == CHUNK_IDAT) {
             compressed_size += length;
+        } else if (png_color_type == PNG_LUM && upng_chunk_type(chunk) == MAKE_DWORD('t', 'R', 'N', 'S')) {
+            if (length != 2) return PNG_EMALFORMED;
+            png_transparent_gray = (uint8_t(data[0]) << 8) | uint8_t(data[1]);
         } else if (upng_chunk_type(chunk) == CHUNK_IEND) {
             break;
         } else if (upng_chunk_critical(chunk)) {
@@ -4232,7 +4260,8 @@ int8_t TFT_Base::png_decode() {
         chunk += upng_chunk_length(chunk) + 12;
     }
     /* allocate space to store inflated (but still filtered) data */
-    inflated_size = ((png_width * (png_height * png_get_bpp() + 7)) / 8) + png_height;
+    const uint32_t rowBytes = (uint32_t(png_width) * png_get_bpp() + 7) / 8;
+    inflated_size = (rowBytes + 1) * png_height;
     inflated = (char*)ps_malloc(inflated_size);
 
     if (inflated == NULL) {
@@ -4254,11 +4283,10 @@ int8_t TFT_Base::png_decode() {
     free(compressed);
 
     /* allocate final image buffer */
-    png_outbuff_size = (png_height * png_width * png_get_bpp() + 7) / 8;
+    png_outbuff_size = (uint32_t(png_height) * png_width * png_get_bpp() + 7) / 8;
     png_outbuffer = (char*)ps_malloc(png_outbuff_size);
     if (png_outbuffer == NULL) {
         free(inflated);
-        png_size = 0;
         log_e("png_decode: out of memory");
         error = PNG_ENOMEM;
         return error;
@@ -4270,29 +4298,7 @@ int8_t TFT_Base::png_decode() {
     /* we are done with the inflated data */
     free(inflated);
 
-    if (png_error != PNG_EOK) {
-        if (png_outbuffer) {
-            free(png_outbuffer);
-            png_outbuffer = NULL;
-        }
-        png_size = 0;
-    } else {
-        png_state = PNG_DECODED;
-    }
-
-    /* we are done with our input buffer; free it */
-    if (png_buffer) {
-        free(png_buffer);
-        png_buffer = NULL;
-    }
-    png_size = 0;
-
-    png_draw_into_Framebuffer(png_pos_x, png_pos_y, png_width, png_height, png_outbuffer, png_outbuff_size, png_format);
-
-    if (png_outbuffer) {
-        free(png_outbuffer);
-        png_outbuffer = NULL;
-    }
+    if (png_error == PNG_EOK) png_state = PNG_DECODED;
     return png_error;
 }
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -4525,16 +4531,43 @@ void TFT_Base::png_draw_into_Framebuffer(uint16_t x, uint16_t y, uint16_t w, uin
 
     uint8_t* alphaBuffer = (uint8_t*)ps_malloc(w * h);
 
-    if (!rgbBuffer || !alphaBuffer) return;
+    if (!rgbBuffer || !alphaBuffer) {
+        free(rgbBuffer);
+        free(alphaBuffer);
+        png_error = PNG_ENOMEM;
+        return;
+    }
 
-    for (uint32_t i = 0; i < w * h; i++) {
-        uint8_t r = rgbaBuffer[i * 4 + 0];
-        uint8_t g = rgbaBuffer[i * 4 + 1];
-        uint8_t b = rgbaBuffer[i * 4 + 2];
-        uint8_t a = rgbaBuffer[i * 4 + 3];
-
+    // Unfiltering preserves the PNG's original pixel layout.
+    const auto* pixels = reinterpret_cast<const uint8_t*>(rgbaBuffer);
+    const uint32_t sampleBytes = png_color_depth == 16 ? 2 : 1;
+    const uint32_t stride = png_get_components() * sampleBytes;
+    for (uint32_t i = 0; i < uint32_t(w) * h; i++) {
+        uint8_t r, g, b, a = 255;
+        if (png_color_depth < 8) {
+            const uint32_t bit = i * png_color_depth;
+            const uint32_t mask = (1u << png_color_depth) - 1;
+            const uint8_t gray = (pixels[bit / 8] >> (8 - png_color_depth - bit % 8)) & mask;
+            r = g = b = gray * 255 / mask;
+            if (gray == png_transparent_gray) a = 0;
+        } else {
+            const uint8_t* pixel = pixels + i * stride;
+            r = pixel[0];
+            if (png_color_type == PNG_RGB || png_color_type == PNG_RGBA) {
+                g = pixel[sampleBytes];
+                b = pixel[2 * sampleBytes];
+                if (png_color_type == PNG_RGBA) a = pixel[3 * sampleBytes];
+            } else {
+                g = b = r;
+                if (png_color_type == PNG_LUMA) {
+                    a = pixel[sampleBytes];
+                } else if (png_transparent_gray >= 0) {
+                    const int gray = sampleBytes == 1 ? r : (r << 8) | pixel[1];
+                    if (gray == png_transparent_gray) a = 0;
+                }
+            }
+        }
         rgbBuffer[i] = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
-
         alphaBuffer[i] = a;
     }
 

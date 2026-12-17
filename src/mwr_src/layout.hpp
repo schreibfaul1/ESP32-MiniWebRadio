@@ -800,6 +800,7 @@ void placingGraphicObjects() { // and initialize them
     btn_BR_ready.set_bg_color(TFT_BG_IS_CURRENT_VISIBLE);
     pic_BR_logo.begin(0, 0, displayConfig.dispWidth, displayConfig.dispHeight, 0, 0, 0, 0);
     pic_BR_logo.setPicturePath("/common/Brightness.jpg");
+    pic_BR_logo.set_bg_color(TFT_BG_IS_BLACK);
     txt_BR_value.begin(0, layout.winButton.y, layout.winButton.w * 2, layout.winButton.h, layout.winButton.pl, layout.winButton.pr, layout.winButton.pt, layout.winButton.pb);
     txt_BR_value.setAlign(HAlign::Center, VAlign::Middle);
     txt_BR_value.setFontSize(0); // auto
