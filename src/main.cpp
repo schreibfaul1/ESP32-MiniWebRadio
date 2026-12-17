@@ -2347,7 +2347,8 @@ void changeState(int8_t state, int8_t subState) {
         }
         case BRIGHTNESS: {
             if (newState) {
-                pic_BR_logo.show();
+                uint32_t psram_usable  =ESP.getPsramSize();
+                if(psram_usable > layout.winWoHF.h * layout.winWoHF.w * 2) pic_BR_logo.show(); // not enough PSRAM
                 sdr_BR_value.setValue(s_brightness);
                 sdr_BR_value.show();
                 ps_ptr<char>c;
