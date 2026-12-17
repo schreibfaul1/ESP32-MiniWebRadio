@@ -154,17 +154,17 @@ void setup() {
     audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT, I2S_MCLK);
     audio.setI2SCommFMT_LSB(I2S_COMM_FMT);
 
-    printfln(s_tag.setup, "time zone: " ANSI_ESC_YELLOW "{}, {}", s_TZName, s_TZString);
-    printfln(s_tag.setup, "number of saved stations: " ANSI_ESC_CYAN "{}", staMgnt.getSumStations());
-    printfln(s_tag.setup, "number of saved favourites: " ANSI_ESC_CYAN "{}", staMgnt.getSumFavStations());
-    printfln(s_tag.setup, "current station number: " ANSI_ESC_CYAN "{}", s_cur_station);
-    printfln(s_tag.setup, "current volume: " ANSI_ESC_CYAN "{}", s_volume.cur_volume);
-    printfln(s_tag.setup, "volume steps: " ANSI_ESC_CYAN "{}", s_volume.volumeSteps);
-    printfln(s_tag.setup, "volume after alarm: " ANSI_ESC_CYAN "{}", s_volume.volumeAfterAlarm);
-    printfln(s_tag.setup, "last connected host: " ANSI_ESC_YELLOW "{}", s_settings.lastconnectedhost);
-    printfln(s_tag.setup, "connection timeout: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " ms", CONN_TIMEOUT);
-    printfln(s_tag.setup, "connection timeout SSL: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " ms", CONN_TIMEOUT_SSL);
-    printfln(s_tag.setup, "mDNS and OTA name: " ANSI_ESC_CYAN "{}", s_mDNS);
+    printfln(s_tag.setup, "🟠 time zone: " ANSI_ESC_YELLOW "{}, {}", s_TZName, s_TZString);
+    printfln(s_tag.setup, "🟠 number of saved stations: " ANSI_ESC_CYAN "{}", staMgnt.getSumStations());
+    printfln(s_tag.setup, "🟠 number of saved favourites: " ANSI_ESC_CYAN "{}", staMgnt.getSumFavStations());
+    printfln(s_tag.setup, "🟠 current station number: " ANSI_ESC_CYAN "{}", s_cur_station);
+    printfln(s_tag.setup, "🟠 current volume: " ANSI_ESC_CYAN "{}", s_volume.cur_volume);
+    printfln(s_tag.setup, "🟠 volume steps: " ANSI_ESC_CYAN "{}", s_volume.volumeSteps);
+    printfln(s_tag.setup, "🟠 volume after alarm: " ANSI_ESC_CYAN "{}", s_volume.volumeAfterAlarm);
+    printfln(s_tag.setup, "🟠 last connected host: " ANSI_ESC_YELLOW "{}", s_settings.lastconnectedhost);
+    printfln(s_tag.setup, "🟠 connection timeout: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " ms", CONN_TIMEOUT);
+    printfln(s_tag.setup, "🟠 connection timeout SSL: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " ms", CONN_TIMEOUT_SSL);
+    printfln(s_tag.setup, "🟠 mDNS and OTA name: " ANSI_ESC_YELLOW "{}", s_mDNS);
 
     if (s_volume.volumeSteps < 21) s_volume.volumeSteps = 21;
 
@@ -181,35 +181,42 @@ void setup() {
         } else {
             digitalWrite(AMP_ENABLED, LOW);
         }
-        printfln(s_tag.setup, "On Board Amplifier pin is: " ANSI_ESC_CYAN "{}", AMP_ENABLED);
+        printfln(s_tag.setup, "🟠 On Board Amplifier pin is: " ANSI_ESC_CYAN "{}", AMP_ENABLED);
     }
 
-    if (s_f_mute) { printfln(s_tag.setup, "volume is muted: (from " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET ")", s_volume.cur_volume); }
+    if (s_f_mute) { printfln(s_tag.setup, "🟠 volume is muted: (from " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET ")", s_volume.cur_volume); }
     setI2STone();
 
     ticker100ms.attach(0.1, timer100ms);
 
     muteChanged(s_f_mute);
+
+    if (s_resetReason == ESP_RST_POWERON ||   // Simply switch on the operating voltage
+        s_resetReason == ESP_RST_SW ||        // ESP.restart()
+        s_resetReason == ESP_RST_SDIO ||      // The boot button was pressed
+        s_resetReason == ESP_RST_DEEPSLEEP) { // Wake up
+        s_state = NONE;
+    }
+
     if (WiFi.isConnected()) {
-        if (s_resetReason == ESP_RST_POWERON ||   // Simply switch on the operating voltage
-            s_resetReason == ESP_RST_SW ||        // ESP.restart()
-            s_resetReason == ESP_RST_SDIO ||      // The boot button was pressed
-            s_resetReason == ESP_RST_DEEPSLEEP) { // Wake up
-            s_state = NONE;
-        }
         setupOTA();
-    } else if (!ethernet.isConnected()) {
+        s_myIP = WiFi.localIP().toString().c_str();
+
+    } else if (ethernet.isConnected()) {
+        s_myIP.copy_from(ethernet.getIPaddress());
+    } else { // nothing is connected
         s_state = NONE;
         changeState(WIFI_SETTINGS, 0);
         return;
     }
+    printfln(s_tag.setup, "🟠 IP Address: " ANSI_ESC_CYAN "{}", s_myIP);
 
     if (BT_EMITTER_RX >= 0) bt_emitter.begin();
 
     rec_buffer.alloc_array(REC_BUFFER_SIZE, "rec_buffer");                             // allocate in PSRAM
     writeBuffer.alloc_array(WRITE_CHUNK_SIZE, "writeBuffer");                          // allocate in PSRAM
     xTaskCreatePinnedToCore(wavWriterTask, "wavWriter", 4096, nullptr, 1, nullptr, 0); // start recorder task
-    printfln(s_tag.setup, "Recorder task started, free heap: " ANSI_ESC_CYAN "{}", ESP.getFreeHeap());
+    printfln(s_tag.setup, "🟠 Recorder task started, free heap: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " bytes", ESP.getFreeHeap());
 
     drawImage("/common/Wallpaper.jpg", 0, 0);                                                                     // Wallpaper
     getTFT().copyFramebuffer(FB_VISIBLE, FB_BACKGROUND, 0, 0, displayConfig.dispWidth, displayConfig.dispHeight); // copy wallpaper to background
@@ -1210,14 +1217,13 @@ bool connectToWiFi() {
         return false;
     }
     printfln(s_tag.wifi_info, ANSI_ESC_GREEN "WiFi connected");
-    s_myIP = WiFi.localIP().toString().c_str();
+
     s_f_wifi_credentials_fits = true;
 
     vTaskDelay(1000);
 
     printfln(s_tag.wifi_info,
-             "connected to " ANSI_ESC_YELLOW "{}" ANSI_ESC_RESET ", IP address is " ANSI_ESC_ORANGE "{}" ANSI_ESC_RESET ", Received Signal Strength " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " dB",
-             WiFi.SSID().c_str(), s_myIP, WiFi.RSSI());
+             "connected to " ANSI_ESC_YELLOW "{}" ANSI_ESC_RESET ", Received Signal Strength " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET " dB",  WiFi.SSID().c_str(), WiFi.RSSI());
 
     return true; // can't connect to any network
 }
@@ -3642,10 +3648,10 @@ void WEBSRV_onCommand(ps_ptr<char> cmd, ps_ptr<char> param, ps_ptr<char> arg){  
 
     CMD_EQUALS("set_bt_power"){         if(param == "true") s_f_bt_power = true; else s_f_bt_power = false; audio.settings.BT_SOURCE = s_f_bt_power; return;}
     CMD_EQUALS("get_bt_power"){         s_BTName ? webSrv.send("BT_power=", "1") : webSrv.send("BT_power=", "0"); return;}
-    CMD_EQUALS("set_BTname"){           s_BTName = param; audio.settings.BT_DEV_NANE=s_BTName; printfln(s_tag.webserver, "BT dev name is: " ANSI_ESC_CYAN "'{}'", s_BTName); return;}
+    CMD_EQUALS("set_BTname"){           s_BTName = param; audio.settings.BT_DEV_NANE=s_BTName; printfln(s_tag.webserver, "BT dev name is: " ANSI_ESC_YELLOW "'{}'", s_BTName); return;}
     CMD_EQUALS("get_BTname"){           webSrv.send("BTname=", s_BTName); return;}
 
-    CMD_EQUALS("set_MDNS"){             s_mDNS = param; printfln(s_tag.webserver, "mDNS and OTA name is: " ANSI_ESC_CYAN "'{}'", s_mDNS); return;}
+    CMD_EQUALS("set_MDNS"){             s_mDNS = param; printfln(s_tag.webserver, "mDNS and OTA name is: " ANSI_ESC_YELLOW "'{}'", s_mDNS); return;}
     CMD_EQUALS("get_MDNS"){             webSrv.send("MDNS=", s_mDNS); return;}
 
     CMD_EQUALS("hardcopy"){             printfln(s_tag.webserver, "Webpage: " ANSI_ESC_YELLOW "create a display hardcopy"); make_hardcopy_on_sd(); webSrv.send("hardcopy=", "/hardcopy.bmp"); return;}
@@ -3749,7 +3755,6 @@ void on_ethernet(const ETH_IDF::msg_s& msg) {
         case (ETH_IDF::Event::GotIP):
             printfln(s_tag.ethernet, ANSI_ESC_RESET "got ip: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET ", mac: " ANSI_ESC_CYAN "{}", ethernet.getIPaddress(), ethernet.getMacAddress());
             s_f_ethernet_link_found = true;
-            s_myIP.copy_from(ethernet.getIPaddress());
             break;
         case (ETH_IDF::Event::Connected):
             printfln(s_tag.ethernet, ANSI_ESC_GREEN "connected, Ethernet link up, {}, speed: {} Mbps, duplex: {}", msg.txt, ethernet.getSpeed(), ethernet.getDuplex());
