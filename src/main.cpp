@@ -8,7 +8,7 @@
     MiniWebRadio -- Webradio receiver for ESP32-S3
 
     first release on 03/2017                                                                                                      */char Version[] ="\
-    Version 4.2.2c - Dec, 05 2026                                                                                                               ";
+    Version 4.2.2d - Dec, 17 2026                                                                                                               ";
 
 /*  display (320x240px) with controller ILI9341 or
     display (480x320px) with controller ILI9488 or ST7796 (SPI) or
@@ -3749,6 +3749,7 @@ void on_ethernet(const ETH_IDF::msg_s& msg) {
         case (ETH_IDF::Event::GotIP):
             printfln(s_tag.ethernet, ANSI_ESC_RESET "got ip: " ANSI_ESC_CYAN "{}" ANSI_ESC_RESET ", mac: " ANSI_ESC_CYAN "{}", ethernet.getIPaddress(), ethernet.getMacAddress());
             s_f_ethernet_link_found = true;
+            s_myIP.copy_from(ethernet.getIPaddress());
             break;
         case (ETH_IDF::Event::Connected):
             printfln(s_tag.ethernet, ANSI_ESC_GREEN "connected, Ethernet link up, {}, speed: {} Mbps, duplex: {}", msg.txt, ethernet.getSpeed(), ethernet.getDuplex());
