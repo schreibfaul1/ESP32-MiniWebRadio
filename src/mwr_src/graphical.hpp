@@ -7440,9 +7440,9 @@ class WeatherClock : public RegisterTable {
     void update_time(RTIME::rtime time) {
         m_time = time;
         crt_temperature_rain->update_time(m_time);
-        if (!m_enabled) return;
         clk_24s->writeTime(time.hour, time.minute);
         uint16_t t = m_time.hour * 60 + m_time.minute;
+
         if (t > m_sunrise && t < m_sunset) {
             m_isNight = false;
         } else {
@@ -7453,6 +7453,7 @@ class WeatherClock : public RegisterTable {
         } else {
             m_moonVisible = true;
         }
+        MWR_LOG_DEBUG("t: {}, sunrise: {}, sunset: {}, isNight {}", t, m_sunrise, m_sunset, m_isNight);
     }
 
     void locale(ps_ptr<char>* temp_unit, ps_ptr<char>* press_unit, ps_ptr<char>* wind_speed_unit) {
@@ -7527,159 +7528,161 @@ class WeatherClock : public RegisterTable {
     }
 
     void showWeatherIcon(uint8_t weatherCode) {
-        const char* path[4] = {nullptr};
+        ps_ptr<char>path[4] = {};
+        path[0] = "bg_black";
 
         // m_isNight = true;
         // weatherCode = 0;
         // m_moonVisible = true;
         // m_moonphase = 0.3f;
 
+        MWR_LOG_DEBUG("sunVisible: {}, moonVisible: {}, isNight: {}", m_sunVisible, m_moonVisible, m_isNight);
         switch (weatherCode) {
             case 0: // Clear sky
                 if (m_isNight) {
-                    path[0] = "stars";
-                    if(m_moonVisible) path[1] = getMoonPhase(m_moonphase).c_get();
+                    path[1] = "stars";
+                    if(m_moonVisible) path[2] = getMoonPhase(m_moonphase).c_get();
                 } else {
-                    path[0] = "sun";
+                    path[1] = "sun";
                 }
                 break;
             case 1: // Mainly clear
                 if (m_isNight) {
-                    path[0] = "stars_top";
-                    if(m_moonVisible) path[1] = getMoonPhase(m_moonphase).c_get();
+                    path[1] = "stars_top";
+                    if(m_moonVisible) path[2] = getMoonPhase(m_moonphase).c_get();
                 } else {
-                    path[0] = "sun";
+                    path[1] = "sun";
                 }
-                path[2] = "white_clouds_small";
+                path[3] = "white_clouds_small";
                 break;
             case 2: // Partly cloudy
                 if (m_isNight) {
-                    path[0] = "stars_top";
-                    if(m_moonVisible) path[1] = (getMoonPhase(m_moonphase) + "top").c_get();
+                    path[1] = "stars_top";
+                    if(m_moonVisible) path[2] = (getMoonPhase(m_moonphase) + "top").c_get();
                 } else {
-                    path[0] = "sun_top_right";
+                    path[1] = "sun_top_right";
                 }
-                path[2] = "white_cloud_center";
+                path[3] = "white_cloud_center";
                 break;
             case 3: // Overcast
-                path[0] = "overcast";
+                path[1] = "overcast";
                 break;
             case 45: // Fog
-                path[0] = "fog";
+                path[1] = "fog";
                 break;
             case 48: // Depositing rime fog
-                path[0] = "depositing_rime_fog";
-                path[1] = "moderate_snow";
-                path[2] = "dark_cloud_top";
+                path[1] = "depositing_rime_fog";
+                path[2] = "moderate_snow";
+                path[3] = "dark_cloud_top";
                 break;
             case 51: // Light drizzle
-                path[0] = "light_drizzle";
-                path[1] = "dark_cloud_top";
+                path[1] = "light_drizzle";
+                path[2] = "dark_cloud_top";
                 break;
             case 53: // Moderate drizzle
-                path[0] = "moderate_drizzle";
-                path[1] = "dark_cloud_top";
+                path[1] = "moderate_drizzle";
+                path[2] = "dark_cloud_top";
                 break;
             case 55: // Dense drizzle
-                path[0] = "dense_drizzle";
-                path[1] = "dark_cloud_top";
+                path[1] = "dense_drizzle";
+                path[2] = "dark_cloud_top";
                 break;
             case 56: // Light freezing drizzle
-                path[0] = "light_drizzle";
-                path[1] = "slight_snow";
-                path[2] = "white_cloud_top";
+                path[1] = "light_drizzle";
+                path[2] = "slight_snow";
+                path[3] = "white_cloud_top";
                 break;
             case 57: // Dense freezing drizzle
-                path[0] = "dense_drizzle";
-                path[1] = "heavy_snow";
-                path[2] = "dark_cloud_top";
+                path[1] = "dense_drizzle";
+                path[2] = "heavy_snow";
+                path[3] = "dark_cloud_top";
                 break;
             case 61: // Slight rain
-                path[0] = "slight_rain";
-                path[1] = "white_cloud_top";
+                path[1] = "slight_rain";
+                path[2] = "white_cloud_top";
                 break;
             case 63: // Moderate rain
-                path[0] = "moderate_rain";
-                path[1] = "white_cloud_top";
+                path[1] = "moderate_rain";
+                path[2] = "white_cloud_top";
                 break;
             case 65: // Heavy rain
-                path[0] = "heavy_rain";
-                path[1] = "dark_cloud_top";
+                path[1] = "heavy_rain";
+                path[2] = "dark_cloud_top";
                 break;
             case 66: // Light freezing rain
-                path[0] = "slight_rain";
+                path[1] = "slight_rain";
+                path[2] = "slight_snow";
+                path[3] = "white_cloud_top";
+                break;
+            case 67: // Heavy freezing rain
+                path[1] = "heavy_rain";
+                path[2] = "heavy_snow";
+                path[3] = "dark_cloud_top";
+                break;
+            case 71: // Slight snowfall
                 path[1] = "slight_snow";
                 path[2] = "white_cloud_top";
                 break;
-            case 67: // Heavy freezing rain
-                path[0] = "heavy_rain";
+            case 73: // Moderate snowfall
+                path[1] = "moderate_snow";
+                path[2] = "white_cloud_top";
+                break;
+            case 75: // Heavy snowfall
                 path[1] = "heavy_snow";
                 path[2] = "dark_cloud_top";
                 break;
-            case 71: // Slight snowfall
-                path[0] = "slight_snow";
-                path[1] = "white_cloud_top";
-                break;
-            case 73: // Moderate snowfall
-                path[0] = "moderate_snow";
-                path[1] = "white_cloud_top";
-                break;
-            case 75: // Heavy snowfall
-                path[0] = "heavy_snow";
-                path[1] = "dark_cloud_top";
-                break;
             case 77: // Snow grains
-                path[0] = "snow_grains";
-                path[1] = "dark_cloud_top";
+                path[1] = "snow_grains";
+                path[2] = "dark_cloud_top";
                 break;
             case 80: // Slight rain showers, day
-                path[0] = "sun_top_right";
-                path[1] = "slight_rain";
-                path[2] = "white_cloud_center";
+                path[1] = "sun_top_right";
+                path[2] = "slight_rain";
+                path[3] = "white_cloud_center";
                 break;
             case 81: // Moderate rain showers, day
-                path[0] = "sun_top_right";
-                path[1] = "moderate_rain";
-                path[2] = "white_cloud_center";
+                path[1] = "sun_top_right";
+                path[2] = "moderate_rain";
+                path[3] = "white_cloud_center";
                 break;
             case 82: // Violent rain showers, day
-                path[0] = "sun_top_right";
-                path[1] = "heavy_rain";
-                path[2] = "dark_cloud_center";
+                path[1] = "sun_top_right";
+                path[2] = "heavy_rain";
+                path[3] = "dark_cloud_center";
                 break;
             case 85: // Slight snow showers, day
-                path[0] = "sun_top_right";
-                path[1] = "slight_snow";
-                path[2] = "white_cloud_center";
+                path[1] = "sun_top_right";
+                path[2] = "slight_snow";
+                path[3] = "white_cloud_center";
                 break;
             case 86: // Heavy snow showers, day
-                path[0] = "sun_top_right";
-                path[1] = "heavy_snow";
-                path[2] = "dark_cloud_center";
+                path[1] = "sun_top_right";
+                path[2] = "heavy_snow";
+                path[3] = "dark_cloud_center";
                 break;
             case 95: // Thunderstorm
-                path[0] = "moderate_rain";
-                path[1] = "thunder_cloud";
+                path[1] = "moderate_rain";
+                path[2] = "thunder_cloud";
                 break;
             case 96: // Thunderstorm with slight hail
-                path[0] = "slight_rain";
-                path[1] = "slight_snow";
-                path[2] = "thunder_cloud";
+                path[1] = "slight_rain";
+                path[2] = "slight_snow";
+                path[3] = "thunder_cloud";
                 break;
             case 97: // Heavy thunderstorm"
-                path[0] = "heavy_rain";
-                path[1] = "thunder_cloud";
+                path[1] = "heavy_rain";
+                path[2] = "thunder_cloud";
                 break;
             case 99: // Heavy thunderstorm"
-                path[0] = "heavy_rain";
-                path[1] = "heavy_snow";
-                path[2] = "thunder_cloud";
+                path[1] = "heavy_rain";
+                path[2] = "heavy_snow";
+                path[3] = "thunder_cloud";
                 break;
         }
 
         pic_weather_layer[0].setPicturePath(""); // draw always black BG
         for (int i = 0; i < 4; i++) {
-            if (path[i]) {
+            if (path[i].valid()) {
                 m_weather_code_path.assignf("/meteo/{}.png", path[i]);
                 pic_weather_layer[i].setPicturePath(m_weather_code_path);
                 pic_weather_layer[i].show();
