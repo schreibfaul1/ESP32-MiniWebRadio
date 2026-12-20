@@ -5,8 +5,7 @@
 
 #include "Audio.h"
 #include "NetworkClient.h"
-#include "WiFi.h"
-#include "WiFiUdp.h"
+#include "NetworkUdp.h"
 
 #define SSDP_MULTICAST_IP   239, 255, 255, 250
 #define SSDP_LOCAL_PORT     8888
@@ -74,7 +73,7 @@ class DLNA_Client {
 
   private:
     NetworkClient m_tcp_client;
-    WiFiUDP       m_udp_client;
+    NetworkUDP    m_udp_client;
     uint8_t       m_state = IDLE;
     uint32_t      m_timeStamp = 0;
     int16_t       m_numberReturned = -1;

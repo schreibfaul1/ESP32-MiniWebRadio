@@ -1,7 +1,7 @@
 #include "DLNAClient.h"
 
 // Created on: 30.11.2023
-// Updated on: 19.09.2026
+// Updated on: 20.10.2026
 
 DLNA_Client::DLNA_Client() {
     m_state = IDLE;
@@ -15,7 +15,6 @@ DLNA_Client::~DLNA_Client() {
 }
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 bool DLNA_Client::seekServer() {
-    if (WiFi.status() != WL_CONNECTED) return false; // guard
 
     uint8_t    ret = 0;
     const char searchTX[] = "M-SEARCH * HTTP/1.1\r\n"
