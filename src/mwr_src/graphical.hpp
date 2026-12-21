@@ -439,6 +439,8 @@ class PictureBox : public RegisterTable {
             getTFT().copyFramebuffer(FB_VISIBLE, m_cache_bg.get(), m_x, m_y, m_w, m_h);
         } else if (m_bg_color == TFT_BG_IS_WALLPAPER) { //
             if (m_content_has_changed) getTFT().copyFramebuffer(FB_BACKGROUND, FB_VISIBLE, m_x, m_y, m_w, m_h);
+        } else if (m_bg_color == TFT_BG_OVERWRITE) {
+            ;    // do nothing but write only
         } else { // e.g. m_bg_color == TFT_BLACK
             if (m_content_has_changed) getTFT().fillRect(m_x, m_y, m_w, m_h, m_bg_color);
         }
@@ -7310,10 +7312,10 @@ class WeatherClock : public RegisterTable {
         pic_weather_layer[1].setAlign(HAlign::Center, VAlign::Middle);
         pic_weather_layer[2].setAlign(HAlign::Center, VAlign::Middle);
         pic_weather_layer[3].setAlign(HAlign::Center, VAlign::Middle);
-        pic_weather_layer[0].set_bg_color(TFT_BG_IS_BLACK);
-        pic_weather_layer[1].set_bg_color(TFT_BG_IS_CURRENT_VISIBLE);
-        pic_weather_layer[2].set_bg_color(TFT_BG_IS_CURRENT_VISIBLE);
-        pic_weather_layer[3].set_bg_color(TFT_BG_IS_CURRENT_VISIBLE);
+        pic_weather_layer[0].set_bg_color(TFT_BG_OVERWRITE);
+        pic_weather_layer[1].set_bg_color(TFT_BG_OVERWRITE);
+        pic_weather_layer[2].set_bg_color(TFT_BG_OVERWRITE);
+        pic_weather_layer[3].set_bg_color(TFT_BG_OVERWRITE);
         pic_weather_layer[0].begin(m_x, m_y, s_Icon.w, s_Icon.h);
         pic_weather_layer[1].begin(m_x, m_y, s_Icon.w, s_Icon.h);
         pic_weather_layer[2].begin(m_x, m_y, s_Icon.w, s_Icon.h);
@@ -7531,11 +7533,6 @@ class WeatherClock : public RegisterTable {
         ps_ptr<char>path[4] = {};
         path[0] = "bg_black";
 
-        // m_isNight = true;
-        // weatherCode = 0;
-        // m_moonVisible = true;
-        // m_moonphase = 0.3f;
-
         MWR_LOG_DEBUG("sunVisible: {}, moonVisible: {}, isNight: {}", m_sunVisible, m_moonVisible, m_isNight);
         switch (weatherCode) {
             case 0: // Clear sky
@@ -7558,7 +7555,7 @@ class WeatherClock : public RegisterTable {
             case 2: // Partly cloudy
                 if (m_isNight) {
                     path[1] = "stars_top";
-                    if(m_moonVisible) path[2] = (getMoonPhase(m_moonphase) + "top").c_get();
+                    if(m_moonVisible) path[2] = (getMoonPhase(m_moonphase) + "_top_right").c_get();
                 } else {
                     path[1] = "sun_top_right";
                 }
@@ -7568,7 +7565,8 @@ class WeatherClock : public RegisterTable {
                 path[1] = "overcast";
                 break;
             case 45: // Fog
-                path[1] = "fog";
+                path[1] = "skyline";
+                path[2] = "fog";
                 break;
             case 48: // Depositing rime fog
                 path[1] = "depositing_rime_fog";
@@ -7680,10 +7678,10 @@ class WeatherClock : public RegisterTable {
                 break;
         }
 
-        pic_weather_layer[0].setPicturePath(""); // draw always black BG
         for (int i = 0; i < 4; i++) {
             if (path[i].valid()) {
                 m_weather_code_path.assignf("/meteo/{}.png", path[i]);
+                MWR_LOG_DEBUG("weatherCode {}, i {}, m_weather_code_path {}", weatherCode, i, m_weather_code_path);
                 pic_weather_layer[i].setPicturePath(m_weather_code_path);
                 pic_weather_layer[i].show();
             }
