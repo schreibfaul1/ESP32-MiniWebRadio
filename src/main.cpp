@@ -1146,6 +1146,7 @@ bool connectToWiFi() {
     line += PW;
     pref.putString("wifiStr0", line.c_get());
     WiFi.mode(WIFI_STA);
+    WiFi.setHostname(s_mDNS.c_get());
 
     for (int i = 0; i < 6; i++) {
         line.clear(); // Move this line outside the switch statement
